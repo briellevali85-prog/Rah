@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: rihla-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_URL
+        sync: false
+      - key: CLIENT_ALLOWED_ORIGINS
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEOAPIFY_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: NOTIFICATION_FROM_EMAIL
+        sync: false
+      - key: SUPPORT_NOTIFICATION_EMAIL
+        sync: false
+      - key: BIRD_API_TOKEN
+        sync: false
+      - key: BIRD_API_REGION
+        value: us1
+      - key: BIRD_SMS_FROM
+        sync: false
+      - key: BIRD_SMS_CATEGORY
+        value: authentication
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: SUPPORT_REMINDERS_ENABLED
+        value: false
+      - key: PRICING_CONFIGURED
+        value: false
