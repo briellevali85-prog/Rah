@@ -13,15 +13,18 @@ export default function OperationsLogin() {
     event.preventDefault();
     setLoading(true);
     setError("");
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
 
     try {
       const response = await fetch("/api/auth/operations-login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email, password }),
+        signal: controller.signal,
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
         throw new Error(data.message || "Unable to sign in.");
@@ -34,8 +37,11 @@ export default function OperationsLogin() {
       sessionStorage.setItem(TOKEN_KEY, data.token);
       window.location.replace("/operations");
     } catch (err) {
-      setError(err.message);
+      setError(err.name === "AbortError"
+        ? "The operations API did not respond. Verify that the Render service and MongoDB database are online."
+        : err.message || "Unable to sign in.");
     } finally {
+      window.clearTimeout(timeout);
       setLoading(false);
     }
   }

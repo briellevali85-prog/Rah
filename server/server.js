@@ -6,6 +6,13 @@ import { connectDB } from "./config/database.js";
 import RoutePlan from "./models/RoutePlan.js";
 import SupportTicket from "./models/SupportTicket.js";
 import UserSession from "./models/UserSession.js";
+import User from "./models/User.js";
+import Payment from "./models/Payment.js";
+import BankAccount from "./models/BankAccount.js";
+import CryptoPaymentConfig from "./models/CryptoPaymentConfig.js";
+import QuickBankingMethod from "./models/QuickBankingMethod.js";
+import AtmDepositConfig from "./models/AtmDepositConfig.js";
+import PaymentAuditLog from "./models/PaymentAuditLog.js";
 import { startFrankfurterRefreshSchedule } from "./services/frankfurterService.js";
 import { startSupportReminderSchedule } from "./services/supportReminderService.js";
 
@@ -18,9 +25,18 @@ const startServer = async () => {
     }
 
     await connectDB();
-    await RoutePlan.syncIndexes();
-    await SupportTicket.syncIndexes();
-    await UserSession.syncIndexes();
+    await Promise.all([
+      User.syncIndexes(),
+      RoutePlan.syncIndexes(),
+      SupportTicket.syncIndexes(),
+      UserSession.syncIndexes(),
+      Payment.syncIndexes(),
+      BankAccount.syncIndexes(),
+      CryptoPaymentConfig.syncIndexes(),
+      QuickBankingMethod.syncIndexes(),
+      AtmDepositConfig.syncIndexes(),
+      PaymentAuditLog.syncIndexes(),
+    ]);
     startFrankfurterRefreshSchedule();
     startSupportReminderSchedule();
 

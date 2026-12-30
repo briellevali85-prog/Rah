@@ -11,15 +11,19 @@ services:
       - key: NODE_ENV
         value: production
       - key: CLIENT_URL
-        sync: false
+        value: https://rihlaworldwide.com
       - key: CLIENT_ALLOWED_ORIGINS
-        sync: false
+        value: https://rihlaworldwide.com,https://www.rihlaworldwide.com
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
       - key: GEOAPIFY_API_KEY
         sync: false
+      - key: GEOCODING_REQUIRED
+        value: "true"
       - key: RESEND_API_KEY
         sync: false
       - key: NOTIFICATION_FROM_EMAIL
@@ -34,11 +38,33 @@ services:
         sync: false
       - key: BIRD_SMS_CATEGORY
         value: authentication
-      - key: STRIPE_SECRET_KEY
+      - key: OPERATIONS_NOTIFICATION_EMAIL
         sync: false
-      - key: STRIPE_WEBHOOK_SECRET
-        sync: false
+      - key: FRANKFURTER_BASE_URL
+        value: https://api.frankfurter.dev/v1
+      - key: FRANKFURTER_SUPPORTED_CURRENCIES
+        value: USD,EUR,GBP,CAD,AUD,INR,SGD
+      - key: FX_REFRESH_INTERVAL_MINUTES
+        value: "720"
+      - key: FX_MAX_CACHE_AGE_MINUTES
+        value: "2880"
       - key: SUPPORT_REMINDERS_ENABLED
-        value: false
+        value: "false"
       - key: PRICING_CONFIGURED
-        value: false
+        value: "false"
+      - key: PRICING_CURRENCY
+        value: AED
+      - key: PRICING_BASE_FEE
+        value: "20"
+      - key: PRICING_PER_KG
+        value: "8"
+      - key: PRICING_INTERNATIONAL_SURCHARGE
+        value: "55"
+      - key: PRICING_EXPRESS_SURCHARGE
+        value: "35"
+      - key: PRICING_SAME_DAY_SURCHARGE
+        value: "75"
+      - key: PRICING_BUSINESS_DISCOUNT
+        value: "0.1"
+      - key: PRICING_VOLUMETRIC_DIVISOR
+        value: "5000"

@@ -14,18 +14,32 @@
 1. In Render, choose **New -> Blueprint** and connect this repository.
 2. Select the `render.yaml` Blueprint.
 3. Enter the secret values requested by the Blueprint:
-   - `CLIENT_URL`: the temporary Vercel domain, later the custom domain.
-   - `CLIENT_ALLOWED_ORIGINS`: optional comma-separated Vercel preview/custom origins.
+   - `CLIENT_URL`: defaults to `https://rihlaworldwide.com`.
+   - `CLIENT_ALLOWED_ORIGINS`: includes the apex and `www` domains.
    - `MONGODB_URI`
    - `GEOAPIFY_API_KEY`
    - `RESEND_API_KEY`
    - `NOTIFICATION_FROM_EMAIL`
    - `SUPPORT_NOTIFICATION_EMAIL`
-   - Bird and Stripe values when ready.
+   - `OPERATIONS_NOTIFICATION_EMAIL`
+   - `MONGODB_URI` must end with a database name, for example `/rihla`.
+   - Bird values when ready.
+   - `OPERATIONS_NOTIFICATION_EMAIL` for payment-verification alerts.
 4. Render generates `JWT_SECRET`.
 5. Record the generated service hostname. The configured rewrite expects:
    `https://rihla-api.onrender.com`
 6. Verify `https://<render-host>/api/health`.
+
+If MongoDB was deleted or replaced, all dynamic records from the old cluster are gone unless Atlas backup/restore is available. A new cluster will start as a clean database. The application recreates indexes automatically, but the admin account, payment configurations, users and shipment records must be created again.
+
+When a new Atlas cluster is ready:
+
+1. Create a dedicated database user with read/write access.
+2. Add Render's outbound access or `0.0.0.0/0` in Atlas only if required.
+3. Replace Render `MONGODB_URI` with the complete `mongodb+srv://.../<database>` value.
+4. Use `/rihla` as the database name unless you choose another consistently.
+5. Redeploy Render and wait for `/api/health` to return `status: operational`.
+6. In the Render Shell, run `npm run create-admin` and enter the new administrator password.
 
 If Render assigns a different hostname, replace the destination in `client/vercel.json`.
 
@@ -94,14 +108,11 @@ Approve a sender for the required countries, then set:
 
 Test phone verification and SMS two-factor authentication.
 
-### Stripe
+### Payments
 
-Register this webhook on the API domain:
+Bank accounts, ATM deposits, cryptocurrency configurations and Quick Banking methods are managed in **Operations -> Payment Config**. They are stored in MongoDB and do not belong in Render environment variables.
 
-`https://api.yourdomain.com/api/payments/webhook/stripe`
-
-Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
-Keep `PRICING_CONFIGURED=false` until the tariff is approved.
+Keep `PRICING_CONFIGURED=false` until the tariff is approved. `SUPPORT_REMINDERS_ENABLED=false` is intentional until reminder delivery has been tested in production.
 
 ### Geoapify
 
@@ -121,7 +132,6 @@ The browser key is public and must be domain-restricted.
 - [ ] Custom-domain HTTPS certificates are active.
 - [ ] Resend domain is verified.
 - [ ] Bird sender is approved.
-- [ ] Stripe webhook is verified.
 - [ ] Geoapify browser key is restricted.
 - [ ] No `.env` file is committed.
 - [ ] Company legal details are approved.

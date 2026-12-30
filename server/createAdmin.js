@@ -16,7 +16,7 @@ async function createAdmin() {
   try {
     await connectDB();
 
-    const email = "valientbrielle@gmail.com";
+    const email = String(process.env.ADMIN_EMAIL || "valientbrielle@gmail.com").trim().toLowerCase();
 
     const existingUser = await User.findOne({ email });
 
@@ -27,8 +27,8 @@ async function createAdmin() {
       return;
     }
 
-    const fullName = await rl.question("Administrator full name: ");
-    const password = await rl.question("Create administrator password: ");
+    const fullName = process.env.ADMIN_FULL_NAME || await rl.question("Administrator full name: ");
+    const password = process.env.ADMIN_PASSWORD || await rl.question("Create administrator password: ");
 
     if (fullName.trim().length < 2) {
       throw new Error("Full name must contain at least 2 characters.");
