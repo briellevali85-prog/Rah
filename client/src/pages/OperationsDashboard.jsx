@@ -3,6 +3,8 @@ import ShipmentRouteBuilder from "../components/ShipmentRouteBuilder.jsx";
 import LocationManager from "../components/LocationManager.jsx";
 import ExchangeRateSettings from "../components/ExchangeRateSettings.jsx";
 import SupportInbox from "../components/SupportInbox.jsx";
+import PaymentConfigPanel from "../components/PaymentConfigPanel.jsx";
+import PaymentVerificationPanel from "../components/PaymentVerificationPanel.jsx";
 import "../operations.css";
 
 const API = "/api/shipments";
@@ -285,220 +287,12 @@ async function confirmPayment(authHeaders, trackingNumber, provider, txHash) {
   return true;
 }
 
-function PaymentsPanel({ authHeaders, refreshKey }) {
-  const [payments, setPayments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [confirming, setConfirming] = useState("");
-  const [notice, setNotice] = useState("");
-
-  const fetchPayments = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const response = await fetch(`${API.replace("/shipments", "/payments")}/pending`, {
-        headers: authHeaders()
-      });
-      const data = await response.json();
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || "Unable to load pending payments.");
-      }
-      setPayments(data.payments || []);
-    } catch (err) {
-      setError(err.message || "Failed to load pending payments.");
-    } finally {
-      setLoading(false);
-    }
-  }, [authHeaders]);
-
-  useEffect(() => {
-    let mounted = true;
-    const load = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        const response = await fetch(`${API.replace("/shipments", "/payments")}/pending`, {
-          headers: authHeaders()
-        });
-        const data = await response.json();
-        if (!mounted) return;
-        if (!response.ok || !data.success) {
-          throw new Error(data.message || "Unable to load pending payments.");
-        }
-        setPayments(data.payments || []);
-      } catch (err) {
-        if (mounted) setError(err.message || "Failed to load pending payments.");
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
-    load();
-    return () => { mounted = false; };
-  }, [authHeaders, refreshKey]);
-
-  const handleConfirmPayment = async (payment) => {
-    setConfirming(payment.trackingNumber);
-    setError("");
-    setNotice("");
-    const removeRow = () =>
-      setPayments(current =>
-        current.filter(item => item.trackingNumber !== payment.trackingNumber)
-      );
-    try {
-      const confirmed = await confirmPayment(
-        authHeaders,
-        payment.trackingNumber,
-        payment.paymentProvider,
-        payment.cryptoTransactionHash
-      );
-      if (confirmed) {
-        removeRow();
-        setNotice(`${payment.trackingNumber} marked as paid.`);
-      }
-    } catch (err) {
-      // Someone already completed it, so it no longer belongs in this list.
-      if (err.message?.includes("already has a completed payment")) {
-        removeRow();
-        setNotice(`${payment.trackingNumber} was already completed and has been removed.`);
-      } else {
-        setError(err.message || "Failed to confirm payment.");
-      }
-    } finally {
-      setConfirming("");
-    }
-  };
-
-  const formatPaymentStatus = (status) => {
-    if (!status) return "—";
-    return status.replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase());
-  };
-
-  if (loading) {
-    return (
-      <section className="ops-panel">
-        <div className="ops-panel-heading">
-          <div>
-            <div className="ops-eyebrow">PAYMENTS</div>
-            <h2>Pending Payments</h2>
-            <p>Shipments awaiting payment confirmation (all methods).</p>
-          </div>
-
-        </div>
-        <div className="ops-table-message">Loading pending payments...</div>
-      </section>
-    );
-  }
-
-  return (
-    <section className="ops-panel">
-      <div className="ops-panel-heading">
-        <div>
-          <div className="ops-eyebrow">PAYMENTS</div>
-          <h2>Pending Payments</h2>
-          <p>Shipments awaiting payment confirmation (all methods).</p>
-        </div>
-        <button
-          className="ops-refresh-button"
-          onClick={fetchPayments}
-          disabled={loading}
-        >
-          ↻ {loading ? "Refreshing..." : "Refresh"}
-        </button>
-      </div>
-
-      {error && (
-        <div className="ops-error">
-          <strong>Error</strong>
-          <span>{error}</span>
-          <button onClick={fetchPayments}>Try again</button>
-        </div>
-      )}
-
-      {notice && <div className="ops-action-message">{notice}</div>}
-
-      {payments.length === 0 ? (
-        <div className="ops-table-message">
-          No shipments with pending payments found.
-        </div>
-      ) : (
-        <div className="ops-table-wrap">
-          <table className="ops-table">
-            <thead>
-              <tr>
-                <th>TRACKING NUMBER</th>
-                <th>SERVICE</th>
-                <th>ORIGIN</th>
-                <th>DESTINATION</th>
-                <th>SHIPMENT STATUS</th>
-                <th>PAYMENT STATUS</th>
-                <th>PAYMENT METHOD</th>
-                <th>AMOUNT</th>
-                <th>CURRENCY</th>
-                <th>ACTION</th>
-              </tr>
-            </thead>
-            <tbody>
-              {payments.map(payment => (
-                <tr key={payment.trackingNumber}>
-                  <td>
-                    <strong className="ops-tracking-number">{payment.trackingNumber}</strong>
-                  </td>
-                  <td>
-                    <span className="ops-service">{formatStatus(payment.service)}</span>
-                  </td>
-                  <td>
-                    {payment.route?.origin?.city}, {payment.route?.origin?.country}
-                  </td>
-                  <td>
-                    {payment.route?.destination?.city}, {payment.route?.destination?.country}
-                  </td>
-                  <td>
-                    <span className={`ops-status ${getStatusClass(payment.status)}`}>
-                      {formatStatus(payment.status)}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={`ops-status ${getStatusClass(payment.paymentStatus || "pending")}`}>
-                      {formatPaymentStatus(payment.paymentStatus || "pending")}
-                    </span>
-                  </td>
-                  <td>{payment.paymentProvider || "—"}</td>
-                  <td>
-                    {payment.cryptoAmount
-                      ? `${payment.cryptoAmount} ${payment.cryptoAsset}`
-                      : payment.quoteAmount
-                      ? `${payment.quoteAmount} ${payment.quoteCurrency}`
-                      : "—"}
-                  </td>
-                  <td>{payment.quoteCurrency || "—"}</td>
-                  <td>
-                    {canConfirmPayment(payment.paymentProvider, payment.paymentStatus) ? (
-                      <button
-                        className="ops-view-button"
-                        onClick={() => handleConfirmPayment(payment)}
-                        disabled={confirming === payment.trackingNumber}
-                      >
-                        {confirming === payment.trackingNumber ? "Confirming..." : "Confirm Payment"}
-                      </button>
-                    ) : payment.paymentStatus === "paid" ? (
-                      <span className="ops-table-message">✓ Paid</span>
-                    ) : (
-                      <span className="ops-table-message">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}    </section>
-  );
-}
-
 function OperationsDashboard() {
   const [user, setUser] = useState(null);
   const [authenticated, setAuthenticated] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
+
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [activeSection, setActiveSection] = useState("overview");
 
@@ -544,7 +338,6 @@ function OperationsDashboard() {
   const [publishingProgress, setPublishingProgress] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
   const [confirmingPayment, setConfirmingPayment] = useState("");
-  const [paymentsRefreshKey, setPaymentsRefreshKey] = useState(0);
 
   const authHeaders = useCallback(
     () => ({
@@ -759,7 +552,6 @@ function OperationsDashboard() {
       );
 
       if (confirmed) {
-        setPaymentsRefreshKey(current => current + 1);
         await openShipment(shipment.trackingNumber);
         setActionMessage("Payment confirmed.");
       }
@@ -932,7 +724,7 @@ function OperationsDashboard() {
 
   return (
     <div className="ops-layout">
-      <aside className="ops-sidebar">
+      <aside id="ops-sidebar" className={`ops-sidebar${sidebarOpen ? " is-open" : ""}`}>
         <a href="/" className="ops-brand">
           <span className="ops-brand-mark">R</span>
           <span>
@@ -997,6 +789,13 @@ function OperationsDashboard() {
           </button>
           <button
             type="button"
+            className={activeSection === "payment-config" ? "active" : ""}
+            onClick={() => setActiveSection("payment-config")}
+          >
+            <span>⚙</span> Payment Config
+          </button>
+          <button
+            type="button"
             className={activeSection === "exchange-rates" ? "active" : ""}
             onClick={() => setActiveSection("exchange-rates")}
           >
@@ -1033,6 +832,17 @@ function OperationsDashboard() {
 
       <main className="ops-main">
         <header className="ops-topbar">
+          <button
+            type="button"
+            className="ops-sidebar-toggle"
+            aria-label="Open navigation"
+            aria-expanded={sidebarOpen}
+            aria-controls="ops-sidebar"
+            onClick={() => setSidebarOpen(true)}
+          >
+            <span />
+          </button>
+
           <div className="ops-breadcrumb">
             RIHLA <span>/</span> Operations
           </div>
@@ -1051,6 +861,13 @@ function OperationsDashboard() {
             </button>
           </div>
         </header>
+
+        <button
+          type="button"
+          className="ops-backdrop"
+          aria-label="Close navigation"
+          onClick={() => setSidebarOpen(false)}
+        />
 
         <div className="ops-content">
           {activeSection === "support" ? (
@@ -1076,6 +893,8 @@ function OperationsDashboard() {
                       ? "Tracking"
                       : activeSection === "payments"
                       ? "Payments"
+                                          : activeSection === "payment-config"
+                                          ? "Payment Config"
                       : "Shipments"}
                   </h1>
 
@@ -1084,6 +903,8 @@ function OperationsDashboard() {
                       ? "Monitor shipment activity and manage your logistics network."
                       : activeSection === "payments"
                       ? "Review and confirm shipment payments."
+                                        : activeSection === "payment-config"
+                                        ? "Manage bank accounts, crypto configs, quick banking methods, and ATM deposit settings."
                       : activeSection === "tracking"
                       ? "Inspect shipment records and follow their movement through the network."
                       : "Search, inspect and manage shipment records."}
@@ -1142,11 +963,12 @@ function OperationsDashboard() {
               )}
 
               {activeSection === "payments" && (
-                <PaymentsPanel
-                  authHeaders={authHeaders}
-                  refreshKey={paymentsRefreshKey}
-                />
+                <PaymentVerificationPanel authHeaders={authHeaders} />
               )}
+
+                            {activeSection === "payment-config" && (
+                              <PaymentConfigPanel authHeaders={authHeaders} />
+                            )}
 
               <section className="ops-panel" id="shipments">
                 <div className="ops-panel-heading">

@@ -2,10 +2,12 @@ import { useState } from "react";
 import { services } from "../content/services.js";
 
 export default function SiteHeader() {
+  const [menuOpen, setMenuOpen] = useState(false);
   const [quickLinksOpen, setQuickLinksOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
 
   const closeMenus = () => {
+    setMenuOpen(false);
     setQuickLinksOpen(false);
     setServicesOpen(false);
   };
@@ -20,7 +22,19 @@ export default function SiteHeader() {
         </span>
       </a>
 
-      <nav className="nav-links" aria-label="Primary">
+      <button
+        type="button"
+        className="nav-menu-toggle"
+        aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+        aria-expanded={menuOpen}
+        aria-controls="primary-navigation"
+        onClick={() => setMenuOpen((open) => !open)}
+      >
+        <span />
+        <span />
+        <span />
+      </button>
+      <nav id="primary-navigation" className={`nav-links${menuOpen ? " is-open" : ""}`} aria-label="Primary">
         <a href="/" onClick={closeMenus}>Home</a>
         <div className={`nav-services ${servicesOpen ? "expanded" : ""}`}>
           <a href="/services" onClick={closeMenus}>Our Services</a>
@@ -82,6 +96,7 @@ export default function SiteHeader() {
           </ul>
         </div>
       </nav>
+      {menuOpen && <button type="button" className="nav-menu-backdrop" aria-label="Close navigation" onClick={closeMenus} />}
     </header>
   );
 }
