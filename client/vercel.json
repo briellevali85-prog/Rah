@@ -7,6 +7,16 @@
     },
     {
       "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "support.rihlaworldwide.com"
+        }
+      ],
+      "destination": "/contact?support=true"
+    },
+    {
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ],

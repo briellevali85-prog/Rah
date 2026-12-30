@@ -179,6 +179,18 @@ export default function ContactPage() {
       .finally(() => setLookingUp(false));
   }, []);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("support") === "true") {
+      const el = document.getElementById("support-request");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        const firstInput = el.querySelector("input, select, textarea");
+        if (firstInput) firstInput.focus();
+      }
+    }
+  }, []);
+
   const telephoneHref = `tel:${businessContent.phone.replace(/[^\d+]/g, "")}`;
   const handleSupportSubmit = async (event) => {
     event.preventDefault();

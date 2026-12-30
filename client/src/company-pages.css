@@ -1788,4 +1788,120 @@
   .review-card__image-wrapper {
     min-height: 220px;
   }
+
+  .reviews-page__stats-grid {
+    grid-template-columns: 1fr;
+    max-width: 100%;
+    gap: 16px;
+  }
+
+  .reviews-page__why-choose-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+
+  .reviews-page__grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .reviews-page__featured-grid {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+
+  .reviews-page__filter-tabs {
+    gap: 6px;
+  }
+
+  .reviews-page__filter-tab {
+    padding: 8px 14px;
+    font-size: 12px;
+  }
+
+  .company-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .company-hero-actions .button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .about-service-grid,
+  .about-values-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .about-process-list {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-support-grid,
+  .contact-method-grid,
+  .contact-faq-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .company-section-heading h2,
+  .about-purpose-grid h2,
+  .about-responsibility h2 {
+    font-size: clamp(1.75rem, 6vw, 2.25rem);
+  }
+
+  .company-hero-copy h1 {
+    font-size: clamp(2rem, 8vw, 3rem);
+  }
+
+  .company-hero-copy > p {
+    font-size: 14px;
+    max-width: 100%;
+  }
+
+  .company-closing h2 {
+    font-size: clamp(1.75rem, 6vw, 2.5rem);
+  }
+
+  .company-closing > .company-container > p {
+    font-size: 12px;
+    max-width: 100%;
+  }
+
+  .support-conversation__header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 14px 16px;
+  }
+
+  .support-conversation__messages {
+    min-height: 200px;
+    max-height: 400px;
+    padding: 16px;
+  }
+
+  .support-message {
+    max-width: min(92%, 100%);
+  }
+
+  .support-conversation__composer {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+
+  .support-conversation__actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .support-conversation__actions button {
+    width: 100%;
+    justify-content: center;
+  }
 }

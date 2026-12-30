@@ -1454,7 +1454,7 @@ button.customer-shipment-track:disabled {
 }
 
 .tracking-hero {
-  padding: 65px 7% 55px;
+  padding: 48px 7% 40px;
   background: var(--customer-navy);
   color: white;
   text-align: center;
@@ -1463,14 +1463,17 @@ button.customer-shipment-track:disabled {
 .tracking-hero h1 {
   margin: 14px 0;
   font-family: Georgia, serif;
-  font-size: clamp(35px, 5vw, 53px);
+  font-size: clamp(32px, 5vw, 53px);
   font-weight: 400;
+  line-height: 1.2;
 }
 
 .tracking-hero > p {
   color: #bdc9d5;
   font-size: 13px;
   line-height: 1.8;
+  max-width: 480px;
+  margin: 0 auto;
 }
 
 .tracking-search {
@@ -1717,7 +1720,7 @@ button.customer-shipment-track:disabled {
 .tracking-route-stop {
   position: relative;
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
+  grid-template-columns: 34px minmax(0, 1fr);
   align-items: start;
   gap: 14px;
   padding: 0 0 34px;
@@ -1958,6 +1961,552 @@ button.customer-shipment-track:disabled {
   margin: 4px 0 0;
   color: #8c98a3;
   font-style: italic;
+}
+
+@media (max-width: 650px) {
+  .tracking-hero {
+    padding: 36px 6% 30px;
+  }
+
+  .tracking-search {
+    max-width: 100%;
+    margin: 24px auto 0;
+  }
+
+  .tracking-error {
+    max-width: 100%;
+    margin: 12px auto 0;
+  }
+
+  .tracking-result {
+    max-width: 100%;
+    margin: 24px auto 40px;
+    padding: 20px;
+    border-radius: 0;
+  }
+
+  .tracking-result-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding-bottom: 18px;
+  }
+
+  .tracking-result-heading h2 {
+    font-size: 16px;
+  }
+
+  .tracking-status {
+    font-size: 9px;
+    padding: 7px 11px;
+  }
+
+  .tracking-route {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 20px 0;
+  }
+
+  .tracking-route > div:last-child {
+    text-align: left;
+  }
+
+  .tracking-route strong {
+    font-size: 20px;
+  }
+
+  .tracking-map {
+    margin: 20px 0;
+  }
+
+  .tracking-map-heading,
+  .tracking-map-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px 18px;
+  }
+
+  .tracking-map-heading h3 {
+    font-size: 18px;
+  }
+
+  .tracking-map-heading > span {
+    align-self: flex-start;
+  }
+
+  .tracking-map-canvas,
+  .tracking-map-unavailable {
+    height: 260px;
+  }
+
+  .tracking-map-footer div {
+    min-width: auto;
+  }
+
+  .tracking-map-footer p {
+    max-width: 100%;
+    text-align: left;
+  }
+
+  .tracking-info-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-top: 20px;
+  }
+
+  .tracking-info-grid div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tracking-info-grid span {
+    font-size: 9px;
+  }
+
+  .tracking-info-grid strong {
+    font-size: 14px;
+  }
+
+  .tracking-route-stops {
+    padding: 16px;
+  }
+
+  .tracking-route-stop {
+    grid-template-columns: 34px minmax(0, 1fr);
+    padding: 0 0 26px;
+  }
+
+  .tracking-route-stop:not(:last-child)::after {
+    top: 26px;
+    left: 15px;
+  }
+
+  .tracking-route-stop-number {
+    width: 30px;
+    height: 30px;
+    font-size: 11px;
+  }
+
+  .tracking-route-stop-heading {
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .tracking-route-stop-heading > div:first-child {
+    gap: 3px;
+  }
+
+  .tracking-route-stop-content > .tracking-route-stop-heading strong {
+    font-size: 14px;
+  }
+
+  .tracking-route-stop-content > span,
+  .tracking-route-stop small,
+  .tracking-route-stop time,
+  .tracking-route-stop p {
+    font-size: 10px;
+  }
+
+  .tracking-route-stop-badges {
+    justify-content: flex-start;
+  }
+
+  .tracking-route-stop-status,
+  .tracking-route-stop-latest {
+    font-size: 9px;
+    padding: 4px 7px;
+  }
+
+  .tracking-route-stop.is-latest .tracking-route-stop-content {
+    padding: 13px 15px;
+  }
+
+  .tracking-route-stop.is-latest .tracking-route-stop-number {
+    box-shadow: 0 0 0 4px rgba(196, 154, 72, .18);
+  }
+
+  .tracking-route-stop-events li {
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 0;
+  }
+
+  .tracking-route-stop-event-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 10px;
+  }
+
+  .tracking-route-stop-events li strong {
+    font-size: 10px;
+  }
+
+  .tracking-route-stop-events li div > span {
+    font-size: 10px;
+    line-height: 1.45;
+  }
+
+  .tracking-route-stop-events li small {
+    font-size: 8px;
+  }
+}
+
+/* CUSTOMER PORTAL MOBILE */
+
+@media (max-width: 650px) {
+  .customer-welcome {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 35px 20px;
+  }
+
+  .customer-account-badge {
+    width: 100%;
+  }
+
+  .customer-dashboard-grid {
+    grid-template-columns: 1fr;
+    padding: 22px 18px 0;
+  }
+
+  .customer-main-card,
+  .customer-side-card {
+    padding: 25px;
+  }
+
+  .customer-profile-section {
+    padding: 40px 18px;
+  }
+
+  .customer-profile-card {
+    grid-template-columns: 1fr;
+    gap: 15px;
+    padding: 20px;
+  }
+
+  .customer-notification-card {
+    padding: 20px;
+  }
+
+  .customer-notification-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .customer-notification-heading h3 {
+    font-size: 20px;
+  }
+
+  .customer-notification-heading p {
+    max-width: 100%;
+  }
+
+  .customer-notification-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .customer-notification-option {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .customer-notification-option input {
+    align-self: flex-start;
+  }
+
+  .customer-footer {
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+    padding: 20px;
+  }
+
+  .customer-topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 20px;
+  }
+
+  .customer-logout {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .customer-auth-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .customer-form {
+    gap: 14px;
+  }
+
+  .customer-form label {
+    font-size: 11px;
+    gap: 7px;
+  }
+
+  .customer-form input {
+    padding: 13px 12px;
+    font-size: 13px;
+  }
+
+  .phone-input-control {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .customer-primary-button {
+    width: 100%;
+    justify-content: center;
+    padding: 14px 20px;
+  }
+
+  .customer-submit {
+    width: 100%;
+  }
+
+  .customer-message {
+    font-size: 11px;
+    padding: 10px 12px;
+  }
+
+  .customer-terms {
+    font-size: 9px;
+    line-height: 1.6;
+  }
+
+  .customer-back-link {
+    font-size: 10px;
+    margin-top: 20px;
+  }
+
+  .customer-shipment-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 18px;
+  }
+
+  .customer-shipment-track {
+    white-space: normal;
+  }
+
+  .customer-shipment-actions {
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .customer-shipment-actions button {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .booking-success-details {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .booking-submit-area {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 20px 16px;
+  }
+
+  .booking-submit-area button {
+    width: 100%;
+  }
+
+  .booking-fields-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .booking-form-section {
+    padding: 20px 16px;
+  }
+
+  .booking-page-intro {
+    padding: 35px 20px 25px;
+  }
+
+  .booking-page-intro h1 {
+    font-size: clamp(30px, 6vw, 42px);
+  }
+
+  .booking-success {
+    margin: 20px 12px;
+    padding: 25px 18px;
+  }
+
+  .booking-success h1 {
+    font-size: 30px;
+  }
+
+  .policy-page {
+    padding: 30px 16px;
+  }
+
+  .policy-page > section {
+    padding: 14px 0;
+  }
+
+  .policy-faq details p {
+    margin-right: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .customer-welcome {
+    padding: 30px 16px;
+  }
+
+  .customer-welcome h1 {
+    font-size: clamp(28px, 6vw, 40px);
+  }
+
+  .customer-main-card,
+  .customer-side-card {
+    padding: 20px;
+  }
+
+  .customer-profile-card {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .customer-notification-card {
+    padding: 16px;
+  }
+
+  .customer-notification-option {
+    padding: 14px;
+  }
+
+  .customer-topbar {
+    padding: 12px 16px;
+  }
+
+  .customer-auth-panel {
+    padding: 20px 16px;
+  }
+
+  .customer-auth-inner h2 {
+    font-size: 32px;
+  }
+
+  .booking-form {
+    padding: 14px 10px 40px;
+  }
+
+  .booking-form-section {
+    padding: 18px 14px;
+  }
+
+  .booking-success {
+    margin: 15px 10px;
+    padding: 22px 16px;
+  }
+
+  .policy-page {
+    padding: 25px 14px;
+  }
+}
+
+@media (max-width: 650px) {
+  .tracking-route-stops {
+    padding: 16px;
+  }
+
+  .tracking-route-stop {
+    grid-template-columns: 34px minmax(0, 1fr);
+    padding: 0 0 26px;
+  }
+
+  .tracking-route-stop:not(:last-child)::after {
+    top: 26px;
+    left: 15px;
+  }
+
+  .tracking-route-stop-number {
+    width: 30px;
+    height: 30px;
+    font-size: 11px;
+  }
+
+  .tracking-route-stop-heading {
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .tracking-route-stop-heading > div:first-child {
+    gap: 3px;
+  }
+
+  .tracking-route-stop-content > .tracking-route-stop-heading strong {
+    font-size: 14px;
+  }
+
+  .tracking-route-stop-content > span,
+  .tracking-route-stop small,
+  .tracking-route-stop time,
+  .tracking-route-stop p {
+    font-size: 10px;
+  }
+
+  .tracking-route-stop-badges {
+    justify-content: flex-start;
+  }
+
+  .tracking-route-stop-status,
+  .tracking-route-stop-latest {
+    font-size: 9px;
+    padding: 4px 7px;
+  }
+
+  .tracking-route-stop.is-latest .tracking-route-stop-content {
+    padding: 13px 15px;
+  }
+
+  .tracking-route-stop.is-latest .tracking-route-stop-number {
+    box-shadow: 0 0 0 4px rgba(196, 154, 72, .18);
+  }
+
+  .tracking-route-stop-events li {
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 0;
+  }
+
+  .tracking-route-stop-event-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 10px;
+  }
+
+  .tracking-route-stop-events li strong {
+    font-size: 10px;
+  }
+
+  .tracking-route-stop-events li div > span {
+    font-size: 10px;
+    line-height: 1.45;
+  }
+
+  .tracking-route-stop-events li small {
+    font-size: 8px;
+  }
 }
 
 @media (max-width: 650px) {

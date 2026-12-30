@@ -500,6 +500,8 @@ function OperationsDashboard() {
   const [authenticated, setAuthenticated] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
 
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   const [activeSection, setActiveSection] = useState("overview");
 
   const [overview, setOverview] = useState(null);
@@ -932,7 +934,7 @@ function OperationsDashboard() {
 
   return (
     <div className="ops-layout">
-      <aside className="ops-sidebar">
+      <aside id="ops-sidebar" className={`ops-sidebar${sidebarOpen ? " is-open" : ""}`}>
         <a href="/" className="ops-brand">
           <span className="ops-brand-mark">R</span>
           <span>
@@ -1033,6 +1035,17 @@ function OperationsDashboard() {
 
       <main className="ops-main">
         <header className="ops-topbar">
+          <button
+            type="button"
+            className="ops-sidebar-toggle"
+            aria-label="Open navigation"
+            aria-expanded={sidebarOpen}
+            aria-controls="ops-sidebar"
+            onClick={() => setSidebarOpen(true)}
+          >
+            <span />
+          </button>
+
           <div className="ops-breadcrumb">
             RIHLA <span>/</span> Operations
           </div>
@@ -1051,6 +1064,13 @@ function OperationsDashboard() {
             </button>
           </div>
         </header>
+
+        <button
+          type="button"
+          className="ops-backdrop"
+          aria-label="Close navigation"
+          onClick={() => setSidebarOpen(false)}
+        />
 
         <div className="ops-content">
           {activeSection === "support" ? (
