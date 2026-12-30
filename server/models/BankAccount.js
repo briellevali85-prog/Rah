@@ -97,8 +97,6 @@ const bankAccountSchema = new mongoose.Schema(
 );
 
 bankAccountSchema.index({ status: 1, bankCountry: 1, supportedCurrency: 1 });
-bankAccountSchema.index({ availableCountries: 1 });
-
 const BankAccount = mongoose.model("BankAccount", bankAccountSchema);
 
 export default BankAccount;

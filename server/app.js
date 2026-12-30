@@ -84,6 +84,8 @@ app.get("/", (req, res) => {
   });
 });
 
+app.get("/favicon.ico", (req, res) => res.status(204).end());
+
 app.use("/api/health", healthRoutes);
 app.use("/api/shipments", shipmentRoutes);
 app.use("/api/auth", authRoutes);

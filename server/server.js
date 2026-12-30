@@ -25,7 +25,19 @@ const startServer = async () => {
     }
 
     await connectDB();
-    await Promise.all([
+    startFrankfurterRefreshSchedule();
+    startSupportReminderSchedule();
+
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log("--------------------------------");
+      console.log("RIHLA GLOBAL API");
+      console.log("--------------------------------");
+      console.log(`Server: http://localhost:${PORT}`);
+      console.log(`Health: http://localhost:${PORT}/api/health`);
+      console.log("--------------------------------");
+    });
+
+    Promise.all([
       User.syncIndexes(),
       RoutePlan.syncIndexes(),
       SupportTicket.syncIndexes(),
@@ -36,17 +48,8 @@ const startServer = async () => {
       QuickBankingMethod.syncIndexes(),
       AtmDepositConfig.syncIndexes(),
       PaymentAuditLog.syncIndexes(),
-    ]);
-    startFrankfurterRefreshSchedule();
-    startSupportReminderSchedule();
-
-    app.listen(PORT, () => {
-      console.log("--------------------------------");
-      console.log("RIHLA GLOBAL API");
-      console.log("--------------------------------");
-      console.log(`Server: http://localhost:${PORT}`);
-      console.log(`Health: http://localhost:${PORT}/api/health`);
-      console.log("--------------------------------");
+    ]).catch((error) => {
+      console.error("Background index synchronization failed:", error.message);
     });
   } catch (error) {
     console.error("Server startup failed:", error.message);

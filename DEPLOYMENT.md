@@ -1,140 +1,210 @@
-# RIHLA deployment handoff
+# RIHLA production deployment
 
-## Architecture
+## Current production architecture
 
-- Vercel serves the Vite client from `client/`.
-- Render runs the Express/MongoDB API from `server/`.
-- Vercel rewrites `/api/*` to Render, so the client keeps same-origin API URLs.
-- MongoDB Atlas stores persistent application data.
+- Website: `https://rihlaworldwide.com`
+- Support subdomain: `https://support.rihlaworldwide.com`
+- Frontend: Vercel project with root directory `client`
+- Backend: Render service `rihla-api`
+- API service: `https://rihla-api.onrender.com`
+- Database: MongoDB Atlas, connected database `rihla`
+- Client routing: Vercel keeps `/api/*` same-origin and rewrites it to Render
 
-## First deployment
+## Existing Vercel configuration
 
-### 1. Deploy Render
+The repository is configured as follows:
 
-1. In Render, choose **New -> Blueprint** and connect this repository.
-2. Select the `render.yaml` Blueprint.
-3. Enter the secret values requested by the Blueprint:
-   - `CLIENT_URL`: defaults to `https://rihlaworldwide.com`.
-   - `CLIENT_ALLOWED_ORIGINS`: includes the apex and `www` domains.
-   - `MONGODB_URI`
-   - `GEOAPIFY_API_KEY`
-   - `RESEND_API_KEY`
-   - `NOTIFICATION_FROM_EMAIL`
-   - `SUPPORT_NOTIFICATION_EMAIL`
-   - `OPERATIONS_NOTIFICATION_EMAIL`
-   - `MONGODB_URI` must end with a database name, for example `/rihla`.
-   - Bird values when ready.
-   - `OPERATIONS_NOTIFICATION_EMAIL` for payment-verification alerts.
-4. Render generates `JWT_SECRET`.
-5. Record the generated service hostname. The configured rewrite expects:
-   `https://rihla-api.onrender.com`
-6. Verify `https://<render-host>/api/health`.
+- Framework: Vite
+- Root directory: `client`
+- Build command: `npm run build`
+- Output directory: `dist`
+- Public client variable: `VITE_GEOAPIFY_API_KEY`
 
-If MongoDB was deleted or replaced, all dynamic records from the old cluster are gone unless Atlas backup/restore is available. A new cluster will start as a clean database. The application recreates indexes automatically, but the admin account, payment configurations, users and shipment records must be created again.
+`client/vercel.json` already:
 
-When a new Atlas cluster is ready:
+- proxies `/api/:path*` to `https://rihla-api.onrender.com/api/:path*`;
+- sends `support.rihlaworldwide.com` to the public Contact/Support workflow without changing the displayed hostname; and
+- falls back application routes to `index.html`.
 
-1. Create a dedicated database user with read/write access.
-2. Add Render's outbound access or `0.0.0.0/0` in Atlas only if required.
-3. Replace Render `MONGODB_URI` with the complete `mongodb+srv://.../<database>` value.
-4. Use `/rihla` as the database name unless you choose another consistently.
-5. Redeploy Render and wait for `/api/health` to return `status: operational`.
-6. In the Render Shell, run `npm run create-admin` and enter the new administrator password.
+Keep the apex and `www` domains assigned to the production Vercel project. Keep `support.rihlaworldwide.com` assigned to the same project.
 
-If Render assigns a different hostname, replace the destination in `client/vercel.json`.
+## Existing Render configuration
 
-### 2. Deploy Vercel
+Render runs `server/` with:
 
-1. Create a Vercel project from the same repository.
-2. Set **Root Directory** to `client`.
-3. Framework preset: Vite.
-4. Build command: `npm run build`.
-5. Output directory: `dist`.
-6. Add `VITE_GEOAPIFY_API_KEY`.
-7. Deploy and record the generated Vercel hostname.
-8. Return to Render and set `CLIENT_URL` to that hostname.
+- Build command: `npm ci`
+- Start command: `npm start`
+- Health check: `/api/health`
+- Node environment: `production`
+- Branch-triggered deploys enabled
 
-### 3. Verify temporary deployment
+Production environment values in `render.yaml` include:
 
-Test:
+```text
+CLIENT_URL=https://rihlaworldwide.com
+CLIENT_ALLOWED_ORIGINS=https://rihlaworldwide.com,https://www.rihlaworldwide.com
+GEOCODING_REQUIRED=true
+JWT_EXPIRES_IN=7d
+PRICING_CONFIGURED=false
+SUPPORT_REMINDERS_ENABLED=false
+```
 
-- Homepage and direct route refreshes.
-- `/account`, `/account/shipments`, `/account/settings`.
-- `/track/<tracking-number>`.
-- API health through Vercel: `https://<vercel-host>/api/health`.
-- Customer login, sessions and logout.
-- Support conversations and attachments.
-- Shipment route, payment and hold progression.
+`PRICING_CONFIGURED=false` is intentional until the RIHLA tariff is approved. `SUPPORT_REMINDERS_ENABLED=false` remains intentional until production reminder delivery is tested.
 
-## Custom domain
+The Render environment must retain the existing secrets for:
 
-Recommended structure:
+- `MONGODB_URI`
+- `JWT_SECRET`
+- `GEOAPIFY_API_KEY`
+- `RESEND_API_KEY`
+- `NOTIFICATION_FROM_EMAIL`
+- `SUPPORT_NOTIFICATION_EMAIL`
+- `OPERATIONS_NOTIFICATION_EMAIL`
 
-- Website: `yourdomain.com`
-- `www`: `yourdomain.com`
-- API: `api.yourdomain.com`
-- Sender email: `support@yourdomain.com`
+Bird variables are present but remain optional until SMS sender approval is complete. Never commit secret values.
 
-Add the apex domain and `www` in Vercel. Add `api.yourdomain.com` in Render, applying the DNS records each platform provides.
+## MongoDB Atlas
 
-After DNS:
+The existing Atlas cluster is active. Do not create a replacement cluster unless recovery is actually required.
 
-1. Set Render `CLIENT_URL` to the final website domain.
-2. Replace the Vercel API destination with:
-   `https://api.yourdomain.com/api/:path*`
-3. Redeploy Vercel.
-4. Restrict the Geoapify browser key to the custom domains.
+Use the current production connection with database `rihla`:
 
-## Provider setup
+```text
+mongodb+srv://<ATLAS_USER>:<ATLAS_PASSWORD>@<ATLAS_HOST>/rihla
+```
+
+Requirements:
+
+1. The Atlas database user has read/write access.
+2. Atlas Network Access allows Render's outbound connections.
+3. Render `MONGODB_URI` uses the same `/rihla` database.
+4. Local development `server/.env` also uses `/rihla` when you need production-equivalent local access.
+
+The `users`, shipment, route, support, payment, session and attachment records belong to MongoDB. Creating indexes does not replace or erase those collections.
+
+The server creates required indexes at startup. The database warning previously shown for duplicate Mongoose indexes has been fixed.
+
+## Operations access
+
+Operations login:
+
+```text
+https://rihlaworldwide.com/operations/login
+```
+
+Successful login redirects to:
+
+```text
+https://rihlaworldwide.com/operations
+```
+
+If the database is new or an admin account is missing, run this in the Render Shell:
+
+```bash
+npm run create-admin
+```
+
+The server stores persistent sessions in MongoDB. A changed `JWT_SECRET`, account removal, suspended account, expired session or new database prevents old operations sessions from continuing.
+
+## Payment configuration
+
+Payment credentials are not entered in Render or Vercel. Configure them through:
+
+```text
+Operations -> Payment Config
+```
+
+Supported stored configurations:
+
+- Bank transfers
+- ATM/cash deposits
+- Cryptocurrency by asset and network
+- Quick Banking methods
+
+Customer submissions and evidence remain unconfirmed until an authorised operator verifies them. Operations review is available under:
+
+```text
+Operations -> Payments
+```
+
+Stripe is no longer part of the active customer payment flow. Old Stripe routes may remain only for compatibility and should not be presented to customers.
+
+## Providers already configured in the repository
 
 ### Resend
 
-Add the domain, apply the provided SPF/DKIM/return-path records, then set:
+Required:
 
 - `RESEND_API_KEY`
 - `NOTIFICATION_FROM_EMAIL`
 - `SUPPORT_NOTIFICATION_EMAIL`
+- `OPERATIONS_NOTIFICATION_EMAIL`
 
-Test support, password-reset and email-verification messages.
-
-### Bird
-
-Approve a sender for the required countries, then set:
-
-- `BIRD_API_TOKEN`
-- `BIRD_API_REGION`
-- `BIRD_SMS_FROM`
-- `BIRD_SMS_CATEGORY=authentication`
-
-Test phone verification and SMS two-factor authentication.
-
-### Payments
-
-Bank accounts, ATM deposits, cryptocurrency configurations and Quick Banking methods are managed in **Operations -> Payment Config**. They are stored in MongoDB and do not belong in Render environment variables.
-
-Keep `PRICING_CONFIGURED=false` until the tariff is approved. `SUPPORT_REMINDERS_ENABLED=false` is intentional until reminder delivery has been tested in production.
+Verify that the SPF, DKIM and return-path records for the sending domain remain valid in DNS.
 
 ### Geoapify
-
-Use:
 
 - Server key: `GEOAPIFY_API_KEY`
 - Browser key: `VITE_GEOAPIFY_API_KEY`
 
-The browser key is public and must be domain-restricted.
+Restrict the browser key to:
 
-## Production checklist
+- `rihlaworldwide.com`
+- `www.rihlaworldwide.com`
+- `support.rihlaworldwide.com`
 
-- [ ] MongoDB Atlas user and network access configured.
-- [ ] Render health check is green.
-- [ ] Vercel `/api/health` rewrite works.
-- [ ] `CLIENT_URL` exactly matches the website origin.
-- [ ] Custom-domain HTTPS certificates are active.
-- [ ] Resend domain is verified.
-- [ ] Bird sender is approved.
-- [ ] Geoapify browser key is restricted.
-- [ ] No `.env` file is committed.
-- [ ] Company legal details are approved.
-- [ ] Pricing remains disabled until approved.
-- [ ] Support reminders are tested before enabling.
-- [ ] Existing users sign in again because sessions are server-persistent.
+### Frankfurter
+
+The server manages the supported display currencies and AED exchange-rate handling. The AED/USD anchor is maintained in the Operations dashboard.
+
+### Bird and WhatsApp
+
+Bird SMS and WhatsApp remain dormant until their provider credentials and sender approvals are entered. Missing credentials do not affect the core shipment workflow; unsupported channels are shown as unavailable.
+
+## Deployment verification
+
+After a backend or configuration change, check in this order:
+
+1. `https://rihla-api.onrender.com/api/health`
+   - Expected: `status: "operational"` and `database: "connected"`.
+2. `https://rihlaworldwide.com/api/health`
+   - Confirms the Vercel proxy reaches Render.
+3. `https://rihlaworldwide.com/operations/login`
+4. Customer login at `https://rihlaworldwide.com/account`
+5. Shipment tracking and direct-route refresh
+6. Payment configuration and verification
+7. Support forms and attachments
+8. `support.rihlaworldwide.com`
+
+## Troubleshooting
+
+### Vite reports 502 locally
+
+The frontend is running, but the local server on port `5000` is not available. Start it separately:
+
+```bash
+cd server
+npm run dev
+```
+
+Then verify:
+
+```text
+http://localhost:5000/api/health
+```
+
+### Render returns 503
+
+The Render process is not healthy. Check:
+
+- `MONGODB_URI`
+- Atlas user/network access
+- database name in the URI
+- Render logs for startup/index errors
+- `/api/health`
+
+The frontend can display an API-unavailable message only after its request timeout; it cannot complete authentication while Render or MongoDB is offline.
+
+### Vercel opens a login page
+
+Vercel Deployment Protection is enabled for that domain/project. Disable it for the production domain if the public website should be accessible, or explicitly grant the intended viewer access.

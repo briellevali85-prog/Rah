@@ -105,8 +105,6 @@ const cryptoPaymentConfigSchema = new mongoose.Schema(
 
 cryptoPaymentConfigSchema.index({ asset: 1, network: 1 }, { unique: true });
 cryptoPaymentConfigSchema.index({ status: 1, supportedCurrency: 1 });
-cryptoPaymentConfigSchema.index({ availableCountries: 1 });
-
 const CryptoPaymentConfig = mongoose.model("CryptoPaymentConfig", cryptoPaymentConfigSchema);
 
 export default CryptoPaymentConfig;

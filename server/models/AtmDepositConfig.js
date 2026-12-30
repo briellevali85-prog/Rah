@@ -90,8 +90,6 @@ const atmDepositConfigSchema = new mongoose.Schema(
 );
 
 atmDepositConfigSchema.index({ status: 1, bankCountry: 1, supportedCurrency: 1 });
-atmDepositConfigSchema.index({ availableCountries: 1 });
-
 const AtmDepositConfig = mongoose.model("AtmDepositConfig", atmDepositConfigSchema);
 
 export default AtmDepositConfig;

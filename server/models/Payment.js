@@ -392,8 +392,6 @@ const paymentSchema = new mongoose.Schema(
 );
 
 paymentSchema.index({ customer: 1, status: 1 });
-paymentSchema.index({ shipment: 1 });
-paymentSchema.index({ invoice: 1 });
 paymentSchema.index({ method: 1, status: 1 });
 paymentSchema.index({ createdAt: -1 });
 paymentSchema.index({ "cryptoTransactionHash": 1 }, { unique: true, sparse: true });
