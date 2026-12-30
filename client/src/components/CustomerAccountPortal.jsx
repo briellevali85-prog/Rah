@@ -3,6 +3,7 @@ import PhoneInput from "./PhoneInput.jsx";
 import SupportConversation from "./SupportConversation.jsx";
 import TrackingMap from "./TrackingMap.jsx";
 import ShipmentTrackingView from "./ShipmentTrackingView.jsx";
+import { CustomerPaymentPage, PaymentsPage } from "./CustomerPayments.jsx";
 
 const navigation = [
   ["Overview", "/account", "⌂"],
@@ -10,6 +11,7 @@ const navigation = [
   ["Book a Shipment", "/account/book", "+"],
   ["Address Book", "/account/addresses", "⌖"],
   ["Quotes & Invoices", "/account/quotes", "▤"],
+  ["Payments", "/account/payments", "₿"],
   ["Support Centre", "/account/support", "◌"],
   ["My Profile", "/account/profile", "○"],
   ["Account Settings", "/account/settings", "⚙"],
@@ -355,115 +357,6 @@ function SupportPage({ token }) {
   );
 }
 
-function PaymentPage({ token }) {
-  const request = useAccountRequest(token);
-  const trackingNumber = decodeURIComponent(window.location.pathname.split("/account/pay/")[1] || "");
-  const [shipment, setShipment] = useState(null);
-  const [method, setMethod] = useState("");
-  const [cryptoAsset, setCryptoAsset] = useState("BTC");
-  const [cryptoPayment, setCryptoPayment] = useState(null);
-  const [cryptoHash, setCryptoHash] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!trackingNumber) return;
-    request(`/api/account/shipments/${encodeURIComponent(trackingNumber)}`)
-      .then((result) => setShipment(result.shipment))
-      .catch((loadError) => setError(loadError.message));
-  }, [request, trackingNumber]);
-
-  const payByCard = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      const result = await request(`/api/payments/checkout/${encodeURIComponent(trackingNumber)}`, { method: "POST" });
-      window.location.assign(result.checkout.checkoutUrl);
-    } catch (paymentError) {
-      setError(paymentError.message);
-      setBusy(false);
-    }
-  };
-
-  const prepareCrypto = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      const result = await request(`/api/payments/crypto/${encodeURIComponent(trackingNumber)}`, {
-        method: "POST",
-        body: JSON.stringify({ asset: cryptoAsset }),
-      });
-      setCryptoPayment(result.payment);
-    } catch (paymentError) {
-      setError(paymentError.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const submitCrypto = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      const result = await request(`/api/payments/crypto/${encodeURIComponent(trackingNumber)}/transaction`, {
-        method: "POST",
-        body: JSON.stringify({ txHash: cryptoHash }),
-      });
-      setCryptoPayment((current) => ({ ...current, status: result.status, message: result.message }));
-    } catch (paymentError) {
-      setError(paymentError.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (!trackingNumber) return <div className="account-feedback is-error" role="alert">Select a shipment before choosing a payment method.</div>;
-  if (error && !shipment) return <div className="account-feedback is-error" role="alert">{error}</div>;
-  if (!shipment) return <div className="account-page-loading">Preparing payment...</div>;
-  const amount = shipment.quote?.amount == null ? "—" : Number(shipment.quote.amount).toFixed(2);
-  return (
-    <>
-      <section className="account-page-heading">
-        <div>
-          <a className="account-back-link" href="/account/quotes">← Quotes & Invoices</a>
-          <span className="account-kicker">PAYMENT</span>
-          <h1>Pay for {shipment.trackingNumber}</h1>
-          <p>Choose a supported payment method after reviewing the approved quote.</p>
-        </div>
-      </section>
-      {error && <div className="account-feedback is-error" role="alert">{error}</div>}
-      <section className="account-payment-summary account-panel">
-        <div><span className="account-kicker">AMOUNT DUE</span><strong>{shipment.quote?.currency || "AED"} {amount}</strong></div>
-        <div><span className="account-kicker">PAYMENT STATUS</span><strong>{formatStatus(shipment.payment?.status || "pending")}</strong></div>
-        <div><span className="account-kicker">QUOTE VALIDITY</span><strong>{formatDate(shipment.quote?.expiresAt)}</strong></div>
-      </section>
-      <section className="account-payment-methods account-panel">
-        <div className="account-section-title"><div><span className="account-kicker">PAYMENT METHOD</span><h2>Choose how to pay</h2></div></div>
-        <div className="account-method-grid">
-          <button type="button" className={method === "card" ? "is-selected" : ""} onClick={() => setMethod("card")}><span>Card</span><strong>Pay securely by card</strong><small>Continue to the configured card checkout.</small></button>
-          <button type="button" className={method === "crypto" ? "is-selected" : ""} onClick={() => setMethod("crypto")}><span>Crypto</span><strong>Pay with supported assets</strong><small>BTC, ETH, USDC or USDT on the displayed network.</small></button>
-        </div>
-        {method === "card" && <div className="account-payment-method-detail"><p>The next step opens RIHLA’s configured card checkout.</p><button type="button" className="account-primary-action" onClick={payByCard} disabled={busy}>Continue to card payment</button></div>}
-        {method === "crypto" && <div className="account-payment-method-detail">
-          {!cryptoPayment ? <>
-            <label>Asset and network<select value={cryptoAsset} onChange={(event) => setCryptoAsset(event.target.value)}><option value="BTC">BTC · Bitcoin mainnet</option><option value="ETH">ETH · Ethereum mainnet</option><option value="USDC">USDC · Ethereum ERC-20</option><option value="USDT">USDT · Tron TRC-20</option></select></label>
-            <button type="button" className="account-primary-action" onClick={prepareCrypto} disabled={busy}>Show payment details</button>
-          </> : <>
-            <div className="account-crypto-details">
-              <div><span>Asset</span><strong>{cryptoPayment.asset}</strong></div>
-              <div><span>Exact amount</span><strong>{cryptoPayment.amount}</strong></div>
-              <div><span>Network</span><strong>{cryptoPayment.network}</strong></div>
-              <div className="account-field-full"><span>Deposit address</span><code>{cryptoPayment.address}</code></div>
-            </div>
-            <p className="account-muted">Only send the displayed asset on the displayed network. RIHLA staff must verify the transfer before payment is confirmed.</p>
-            {cryptoPayment.status === "manual_review" ? <div className="account-feedback">{cryptoPayment.message || "Transaction submitted for staff verification."}</div> : <div className="account-form"><label>Transaction hash<input value={cryptoHash} onChange={(event) => setCryptoHash(event.target.value)} placeholder="Paste the transaction hash" /></label><button type="button" className="account-primary-action" onClick={submitCrypto} disabled={!cryptoHash.trim() || busy}>Submit for verification</button></div>}
-          </>}
-        </div>}
-      </section>
-    </>
-  );
-}
-
 function ProfilePage({ token, user, setUser }) {
   const request = useAccountRequest(token);
   const [tab, setTab] = useState("personal");
@@ -691,9 +584,10 @@ export default function CustomerAccountPortal({ user, token, setUser, onLogout }
   const path = window.location.pathname;
   let page;
   if (path === "/account/shipments" || path.startsWith("/account/shipments/")) page = <ShipmentsPage token={token} />;
-  else if (path.startsWith("/account/pay/")) page = <PaymentPage token={token} />;
+  else if (path.startsWith("/account/pay/")) page = <CustomerPaymentPage token={token} />;
   else if (path === "/account/addresses") page = <AddressesPage token={token} user={user} setUser={setUser} />;
   else if (path === "/account/quotes") page = <QuotesPage token={token} />;
+  else if (path === "/account/payments") page = <PaymentsPage token={token} />;
   else if (path === "/account/support") page = <SupportPage token={token} />;
   else if (path === "/account/profile") page = <ProfilePage token={token} user={user} setUser={setUser} />;
   else if (path === "/account/settings") page = <SettingsPage token={token} user={user} setUser={setUser} />;

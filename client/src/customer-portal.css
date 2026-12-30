@@ -3715,3 +3715,59 @@ button.customer-shipment-track:disabled {
 @media (prefers-reduced-motion: reduce) {
   .account-sidebar { transition: none; }
 }
+.account-payment-method {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--customer-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--customer-navy);
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-payment-method.is-selected {
+  border-color: var(--customer-gold);
+  box-shadow: 0 0 0 3px rgba(198, 161, 91, .12);
+}
+
+.account-payment-method span,
+.account-payment-method strong,
+.account-payment-method small {
+  display: block;
+}
+
+.account-payment-method span {
+  margin-bottom: 8px;
+  color: var(--customer-gold);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.account-payment-method strong {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.account-payment-method small {
+  margin-top: 7px;
+  color: var(--customer-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.account-payment-submit {
+  margin-top: 20px;
+}
+
+.account-payment-submit h2 {
+  margin: 8px 0;
+}
+
+@media (max-width: 650px) {
+  .account-method-grid {
+    grid-template-columns: 1fr;
+  }
+}

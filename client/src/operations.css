@@ -2563,3 +2563,93 @@
     border-right: 0;
   }
 }
+.ops-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 22px 18px;
+  border-bottom: 1px solid #e9ebef;
+}
+
+.ops-tabs button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #dfe4ea;
+  border-radius: 6px;
+  background: #fff;
+  color: #526072;
+  font: 600 12px "DM Sans", sans-serif;
+  cursor: pointer;
+}
+
+.ops-tabs button.active {
+  border-color: var(--ops-navy);
+  background: var(--ops-navy);
+  color: #fff;
+}
+
+.ops-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 22px;
+}
+
+.ops-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 22px 22px;
+}
+
+.ops-secondary-button {
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid #dce1e8;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ops-navy);
+  font: 700 11px "DM Sans", sans-serif;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .ops-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding: 0 15px 15px;
+  }
+
+  .ops-tabs button {
+    flex: 0 0 auto;
+  }
+
+  .ops-form-grid {
+    grid-template-columns: 1fr;
+    padding: 18px 15px;
+  }
+
+  .ops-form-actions {
+    padding: 0 15px 18px;
+  }
+}
+
+.ops-payment-currency-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 22px 18px;
+}
+
+.ops-payment-currency-totals span {
+  padding: 8px 10px;
+  border: 1px solid #e4e8ef;
+  border-radius: 999px;
+  color: #667085;
+  font-size: 11px;
+}
+
+.ops-payment-currency-totals b {
+  color: var(--ops-navy);
+}
+
