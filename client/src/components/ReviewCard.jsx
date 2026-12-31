@@ -78,7 +78,7 @@ export default function ReviewCard({
               <div className="review-card__avatar-wrapper">
                 <img
                   src={imageUrl}
-                  alt={`${review.author}`}
+                  alt={review.useCustomerImage ? review.author : ""}
                   className="review-card__avatar"
                   loading="lazy"
                   width={80}
@@ -122,7 +122,7 @@ export default function ReviewCard({
         <div className="review-card__image-wrapper">
           <img
             src={imageUrl}
-            alt={`${review.author} - ${review.title}`}
+            alt={review.useCustomerImage ? `${review.author} - ${review.title}` : ""}
             className="review-card__image"
             loading="lazy"
             width={600}
