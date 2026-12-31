@@ -5,11 +5,12 @@ import ExchangeRateSettings from "../components/ExchangeRateSettings.jsx";
 import SupportInbox from "../components/SupportInbox.jsx";
 import PaymentConfigPanel from "../components/PaymentConfigPanel.jsx";
 import PaymentVerificationPanel from "../components/PaymentVerificationPanel.jsx";
+import { authFetch, clearAuthToken, getAuthToken, logoutAuth, refreshAuth } from "../utils/authClient.js";
 import "../operations.css";
 
 const API = "/api/shipments";
 const AUTH_API = "/api/auth";
-const TOKEN_KEY = "rihla_operations_token";
+const opsFetch = (url, options = {}) => authFetch(url, options, "operations");
 
 const STATUS_OPTIONS = [
   "pending",
@@ -271,7 +272,7 @@ async function confirmPayment(authHeaders, trackingNumber, provider, txHash) {
   );
   if (notes === null) return false;
 
-  const response = await fetch(`/api/payments/${encodeURIComponent(trackingNumber)}/confirm`, {
+  const response = await opsFetch(`/api/payments/${encodeURIComponent(trackingNumber)}/confirm`, {
     method: "POST",
     headers: { ...authHeaders(), "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -341,13 +342,13 @@ function OperationsDashboard() {
 
   const authHeaders = useCallback(
     () => ({
-      Authorization: `Bearer ${sessionStorage.getItem(TOKEN_KEY)}`
+      Authorization: `Bearer ${getAuthToken("operations")}`
     }),
     []
   );
 
-  const logout = () => {
-    sessionStorage.removeItem(TOKEN_KEY);
+  const logout = async () => {
+    await logoutAuth("operations");
     window.location.replace("/operations/login");
   };
 
@@ -356,13 +357,17 @@ function OperationsDashboard() {
     let active = true;
 
     async function verifySession() {
-      if (!sessionStorage.getItem(TOKEN_KEY)) {
-        window.location.replace("/operations/login");
-        return;
+      if (!getAuthToken("operations")) {
+        try {
+          await refreshAuth("operations");
+        } catch {
+          window.location.replace("/operations/login");
+          return;
+        }
       }
 
       try {
-        const response = await fetch(`${AUTH_API}/me`, {
+        const response = await opsFetch(`${AUTH_API}/me`, {
           headers: authHeaders()
         });
 
@@ -381,7 +386,7 @@ function OperationsDashboard() {
           setAuthenticated(true);
         }
       } catch {
-        sessionStorage.removeItem(TOKEN_KEY);
+        clearAuthToken("operations");
         window.location.replace("/operations/login");
       } finally {
         if (active) setAuthChecking(false);
@@ -425,8 +430,8 @@ function OperationsDashboard() {
         const headers = authHeaders();
 
         const [overviewResponse, shipmentsResponse] = await Promise.all([
-          fetch(`${API}/overview`, { headers }),
-          fetch(`${API}?${params.toString()}`, { headers })
+          opsFetch(`${API}/overview`, { headers }),
+          opsFetch(`${API}?${params.toString()}`, { headers })
         ]);
 
         const overviewData = await overviewResponse.json();
@@ -456,7 +461,7 @@ function OperationsDashboard() {
         setShipments(shipmentsData.shipments || []);
 
         if (requestedShipment.current) {
-          const detailsResponse = await fetch(
+          const detailsResponse = await opsFetch(
             `${API}/${encodeURIComponent(requestedShipment.current)}/details`,
             { headers }
           );
@@ -508,7 +513,7 @@ function OperationsDashboard() {
     setProgressDescription("");
 
     try {
-      const response = await fetch(
+      const response = await opsFetch(
         `${API}/${encodeURIComponent(trackingNumber)}/details`,
         { headers: authHeaders() }
       );
@@ -614,7 +619,7 @@ function OperationsDashboard() {
     try {
       const milestone = allowedMilestones.find(item => item.value === progressEventCode);
       const isHold = milestone?.value === "hold";
-      const response = await fetch(
+      const response = await opsFetch(
         `${API}/${encodeURIComponent(
           selectedShipment.trackingNumber
         )}/${isHold ? "hold" : "status"}`,
@@ -682,7 +687,7 @@ function OperationsDashboard() {
     setPublishingProgress(true);
     setActionMessage("");
     try {
-      const response = await fetch(
+      const response = await opsFetch(
         `${API}/${encodeURIComponent(selectedShipment.trackingNumber)}/hold/resolve`,
         {
           method: "PATCH",
@@ -1589,7 +1594,6 @@ function BookingQueue({ authHeaders }) {
   const [rejectReason, setRejectReason] = useState("");
   const [processing, setProcessing] = useState(false);
   const [message, setMessage] = useState("");
-  const [refreshKey, setRefreshKey] = useState(0);
 
   const loadBookings = useCallback(
     async (showRefresh = false) => {
@@ -1611,7 +1615,7 @@ function BookingQueue({ authHeaders }) {
           params.set("search", search.trim());
         }
 
-        const response = await fetch(
+        const response = await opsFetch(
           `${API}/bookings/pending?${params.toString()}`,
           { headers: authHeaders() }
         );
@@ -1619,7 +1623,7 @@ function BookingQueue({ authHeaders }) {
         const data = await response.json();
 
         if (response.status === 401) {
-          sessionStorage.removeItem(TOKEN_KEY);
+          clearAuthToken("operations");
           window.location.replace("/operations/login");
           return;
         }
@@ -1645,7 +1649,7 @@ function BookingQueue({ authHeaders }) {
         setRefreshing(false);
       }
     },
-    [page, search, authHeaders, refreshKey]
+    [page, search, authHeaders]
   );
 
   useEffect(() => {
@@ -1664,7 +1668,7 @@ function BookingQueue({ authHeaders }) {
     setRejectReason("");
 
     try {
-      const response = await fetch(
+      const response = await opsFetch(
         `${API}/bookings/${encodeURIComponent(trackingNumber)}`,
         { headers: authHeaders() }
       );
@@ -1672,7 +1676,7 @@ function BookingQueue({ authHeaders }) {
       const data = await response.json();
 
       if (response.status === 401) {
-        sessionStorage.removeItem(TOKEN_KEY);
+        clearAuthToken("operations");
         window.location.replace("/operations/login");
         return;
       }
@@ -1703,7 +1707,7 @@ function BookingQueue({ authHeaders }) {
     setMessage("");
 
     try {
-      const response = await fetch(
+      const response = await opsFetch(
         `${API}/bookings/${encodeURIComponent(
           selectedBooking.trackingNumber
         )}/${decision}`,
@@ -1724,7 +1728,7 @@ function BookingQueue({ authHeaders }) {
       const data = await response.json();
 
       if (response.status === 401) {
-        sessionStorage.removeItem(TOKEN_KEY);
+        clearAuthToken("operations");
         window.location.replace("/operations/login");
         return;
       }
@@ -1744,7 +1748,7 @@ function BookingQueue({ authHeaders }) {
           : "Booking rejected successfully."
       );
 
-      setRefreshKey(current => current + 1);
+      await loadBookings(true);
     } catch (err) {
       setMessage(err.message || "Booking action failed.");
     } finally {

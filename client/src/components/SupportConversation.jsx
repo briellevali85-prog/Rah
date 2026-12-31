@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { authFetch, getAuthToken } from "../utils/authClient.js";
 import "../company-pages.css";
 
 const formatDate = (value) => value
@@ -32,7 +33,7 @@ export default function SupportConversation({
   const [error, setError] = useState("");
   const fileRef = useRef(null);
   const bottomRef = useRef(null);
-  const token = sessionStorage.getItem(admin ? "rihla_operations_token" : "rihla_customer_token");
+  const token = getAuthToken(admin ? "operations" : "customer");
   const activeTicketNumber = ticket?.ticketNumber || ticketNumber;
 
   const requestHeaders = useCallback(() => ({
@@ -45,9 +46,10 @@ export default function SupportConversation({
     if (!quiet) setLoading(true);
     setError("");
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `/api/support/tickets/${encodeURIComponent(activeTicketNumber)}/conversation`,
-        { headers: requestHeaders() }
+        { headers: requestHeaders() },
+        admin ? "operations" : "customer"
       );
       const data = await readResponse(response);
       if (!response.ok) throw new Error(data.message || "Unable to load this conversation.");
@@ -57,7 +59,7 @@ export default function SupportConversation({
     } finally {
       if (!quiet) setLoading(false);
     }
-  }, [activeTicketNumber, requestHeaders]);
+  }, [activeTicketNumber, admin, requestHeaders]);
 
   useEffect(() => {
     if (!activeTicketNumber) return undefined;
@@ -96,7 +98,7 @@ export default function SupportConversation({
         if (file) form.set("attachment", file);
         if (!token && accessToken) form.set("accessToken", accessToken);
       }
-      const response = await fetch(
+      const response = await authFetch(
         isDraft
           ? draftEndpoint
           : `/api/support/tickets/${encodeURIComponent(activeTicketNumber)}/messages`,
@@ -107,7 +109,8 @@ export default function SupportConversation({
             ...(isDraft ? { "Content-Type": "application/json" } : {}),
           },
           body: isDraft ? JSON.stringify({ body: body.trim() }) : form,
-        }
+        },
+        admin ? "operations" : "customer"
       );
       const data = await readResponse(response);
       if (!response.ok) throw new Error(data.message || "Unable to send this message.");
@@ -139,9 +142,9 @@ export default function SupportConversation({
     const previewWindow = preview ? window.open("about:blank", "_blank") : null;
     if (previewWindow) previewWindow.opener = null;
     try {
-      const response = await fetch(attachmentUrl(attachment), {
+      const response = await authFetch(attachmentUrl(attachment), {
         headers: requestHeaders(),
-      });
+      }, admin ? "operations" : "customer");
       if (!response.ok) {
         const data = await readResponse(response);
         throw new Error(data.message || "Unable to open this attachment.");

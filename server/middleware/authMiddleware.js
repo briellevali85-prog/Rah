@@ -23,7 +23,11 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, {
+      issuer: "rihla-auth",
+      audience: "rihla-api",
+    });
+    if (decoded.purpose !== "access") return res.status(401).json({ success: false, message: "Invalid authentication token." });
     const session = await validateSession(token, decoded);
     if (!session) {
       return res.status(401).json({ success: false, message: "Session expired or was revoked." });
@@ -62,7 +66,11 @@ export const optionalAuthenticate = async (req, res, next) => {
   try {
     const token = authorization.split(" ")[1];
     if (!token) return next();
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, {
+      issuer: "rihla-auth",
+      audience: "rihla-api",
+    });
+    if (decoded.purpose !== "access") return next();
     const session = await validateSession(token, decoded);
     if (!session) return next();
     const user = await User.findById(decoded.userId);

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import CustomerAccountPortal from "../components/CustomerAccountPortal.jsx";
 import PhoneInput from "../components/PhoneInput.jsx";
 import { isValidEmail } from "../utils/contactValidation.js";
+import { authFetch, clearAuthToken, getAuthToken, logoutAuth, refreshAuth, setAuthToken } from "../utils/authClient.js";
 import "../customer-portal.css";
 
 const API_URL = "/api/auth";
@@ -21,9 +22,9 @@ async function readJson(response) {
 
 export default function CustomerPortal() {
   const [mode, setMode] = useState(initialMode);
-  const [token, setToken] = useState(() => sessionStorage.getItem("rihla_customer_token"));
+  const [token, setToken] = useState(() => getAuthToken("customer"));
   const [user, setUser] = useState(null);
-  const [checkingSession, setCheckingSession] = useState(Boolean(token));
+  const [checkingSession, setCheckingSession] = useState(true);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [resetToken] = useState(() => new URLSearchParams(window.location.search).get("token") || "");
@@ -32,15 +33,23 @@ export default function CustomerPortal() {
   const [twoFactorCode, setTwoFactorCode] = useState("");
 
   useEffect(() => {
-    if (!token) return;
-    fetch(`${API_URL}/me`, { headers: { Authorization: `Bearer ${token}` } })
+    if (!token) {
+      refreshAuth("customer")
+        .then((nextToken) => setToken(nextToken))
+        .catch((error) => {
+          if (error.code === "SESSION_EXPIRED") setMessage("Your previous session expired. Sign in again to continue.");
+          setCheckingSession(false);
+        });
+      return;
+    }
+    authFetch(`${API_URL}/me`, {}, "customer")
       .then(async (response) => {
         const data = await readJson(response);
         if (!response.ok) throw new Error(data.message);
         setUser(data.user);
       })
       .catch(() => {
-        sessionStorage.removeItem("rihla_customer_token");
+        clearAuthToken("customer");
         setToken(null);
         setUser(null);
       })
@@ -77,6 +86,7 @@ export default function CustomerPortal() {
     try {
       const response = await fetch(`${API_URL}/${mode === "register" ? "register" : "login"}`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(mode === "register"
           ? { fullName: form.fullName, email: form.email.trim(), phone: form.phone, password: form.password }
@@ -89,7 +99,7 @@ export default function CustomerPortal() {
         setMessage(data.message);
         return;
       }
-      sessionStorage.setItem("rihla_customer_token", data.token);
+      setAuthToken("customer", data.token);
       setToken(data.token);
       setUser(data.user);
       window.history.replaceState({}, "", "/account");
@@ -107,12 +117,13 @@ export default function CustomerPortal() {
     try {
       const response = await fetch(`${API_URL}/two-factor`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ challengeToken: twoFactor.challengeToken, code: twoFactorCode }),
       });
       const data = await readJson(response);
       if (!response.ok) throw new Error(data.message);
-      sessionStorage.setItem("rihla_customer_token", data.token);
+      setAuthToken("customer", data.token);
       setToken(data.token);
       setUser(data.user);
       setTwoFactor(null);
@@ -147,15 +158,8 @@ export default function CustomerPortal() {
     }
   };
 
-  const logout = () => {
-    if (token) {
-      fetch("/api/security/logout", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        keepalive: true,
-      }).catch(() => {});
-    }
-    sessionStorage.removeItem("rihla_customer_token");
+  const logout = async () => {
+    await logoutAuth("customer");
     setToken(null);
     setUser(null);
     setForm({ fullName: "", email: "", phone: "", password: "" });

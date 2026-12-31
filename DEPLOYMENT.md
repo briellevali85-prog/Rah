@@ -44,7 +44,7 @@ Production environment values in `render.yaml` include:
 CLIENT_URL=https://rihlaworldwide.com
 CLIENT_ALLOWED_ORIGINS=https://rihlaworldwide.com,https://www.rihlaworldwide.com
 GEOCODING_REQUIRED=true
-JWT_EXPIRES_IN=30d
+ACCESS_TOKEN_MINUTES=15
 JWT_SESSION_DAYS=30
 PRICING_CONFIGURED=false
 SUPPORT_REMINDERS_ENABLED=false
@@ -84,6 +84,19 @@ Requirements:
 The `users`, shipment, route, support, payment, session and attachment records belong to MongoDB. Creating indexes does not replace or erase those collections.
 
 The server creates required indexes at startup. The database warning previously shown for duplicate Mongoose indexes has been fixed.
+
+## Authentication session model
+
+- Access JWTs last 15 minutes and are held in browser memory only.
+- Refresh tokens are opaque random values stored in separate `HttpOnly`, `Secure`, `SameSite=Lax` cookies.
+- Refresh cookies are scoped to `/api/auth` and rotate on every refresh request.
+- MongoDB stores only hashes of active access and refresh credentials.
+- Customer and Operations use separate refresh cookies.
+- Logout revokes the active MongoDB session and clears the corresponding cookies.
+- Password reset revokes every existing session for that account.
+- Production requires HTTPS for `Secure` refresh cookies; Vercel's same-origin `/api` rewrite is the intended deployment path.
+
+No authentication token should be added to `localStorage` or `sessionStorage`. Existing browser copies are cleared after the security upgrade; users must sign in once to establish the new access/refresh session.
 
 ## Operations access
 

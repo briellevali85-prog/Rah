@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import SupportConversation from "./SupportConversation.jsx";
+import { authFetch } from "../utils/authClient.js";
 
 const statuses = ["all", "new", "open", "awaiting_customer", "in_progress", "resolved", "closed"];
+const operationsFetch = (url, options = {}) => authFetch(url, options, "operations");
 
 export default function SupportInbox({ authHeaders }) {
   const [tickets, setTickets] = useState([]);
@@ -20,8 +22,8 @@ export default function SupportInbox({ authHeaders }) {
       const params = new URLSearchParams({ limit: "50", status });
       if (search.trim()) params.set("search", search.trim());
       const [ticketResponse, overviewResponse] = await Promise.all([
-        fetch(`/api/support/tickets?${params}`, { headers: authHeaders() }),
-        fetch("/api/support/overview", { headers: authHeaders() }),
+        operationsFetch(`/api/support/tickets?${params}`, { headers: authHeaders() }),
+        operationsFetch("/api/support/overview", { headers: authHeaders() }),
       ]);
       const [ticketText, overviewText] = await Promise.all([
         ticketResponse.text(),
@@ -48,7 +50,7 @@ export default function SupportInbox({ authHeaders }) {
   }, [load]);
 
   const openTicket = async (ticket) => {
-    const response = await fetch(`/api/support/tickets/${ticket.ticketNumber}/conversation`, {
+    const response = await operationsFetch(`/api/support/tickets/${ticket.ticketNumber}/conversation`, {
       headers: authHeaders(),
     });
     const text = await response.text();
@@ -62,7 +64,7 @@ export default function SupportInbox({ authHeaders }) {
   };
 
   const updateStatus = async (nextStatus) => {
-    const response = await fetch(`/api/support/tickets/${selected.ticketNumber}/status`, {
+    const response = await operationsFetch(`/api/support/tickets/${selected.ticketNumber}/status`, {
       method: "PATCH",
       headers: { ...authHeaders(), "Content-Type": "application/json" },
       body: JSON.stringify({ status: nextStatus }),
@@ -81,7 +83,7 @@ export default function SupportInbox({ authHeaders }) {
 
   const addNote = async (event) => {
     event.preventDefault();
-    const response = await fetch(`/api/support/tickets/${selected.ticketNumber}/internal-notes`, {
+    const response = await operationsFetch(`/api/support/tickets/${selected.ticketNumber}/internal-notes`, {
       method: "POST",
       headers: { ...authHeaders(), "Content-Type": "application/json" },
       body: JSON.stringify({ body: note }),

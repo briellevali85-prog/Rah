@@ -2536,19 +2536,8 @@
 
 @media (max-width: 900px) {
   .ops-route-builder {
-    height: calc(100vh - 24px);
-  }
-
-  @media (max-width: 560px) {
-    .hub-selector__filters {
-      grid-template-columns: 1fr;
-    }
-
-    @media (max-width: 1100px) {
-      .location-catalogue__filters {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
+    height: min(720px, 100dvh);
+    max-height: 100dvh;
   }
 
   .ops-route-builder__layout {
@@ -2561,6 +2550,24 @@
 
   .ops-route-builder__panel {
     border-right: 0;
+  }
+}
+
+@media (max-width: 1100px) {
+  .location-catalogue__filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .hub-selector__filters,
+  .location-catalogue__filters {
+    grid-template-columns: 1fr;
+  }
+
+  .ops-route-builder {
+    height: 100dvh;
+    max-height: none;
   }
 }
 .ops-tabs {

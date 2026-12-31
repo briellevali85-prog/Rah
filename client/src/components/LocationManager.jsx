@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import { countries } from "../content/countries.js";
+import { authFetch } from "../utils/authClient.js";
+
+const operationsFetch = (url, options = {}) => authFetch(url, options, "operations");
 
 const blankLocation = {
   code: "", name: "", city: "", state: "", country: "", countryCode: "", region: "",
@@ -51,7 +54,7 @@ export default function LocationManager({ authHeaders, isAdmin }) {
       if (search.trim()) params.set("search", search.trim());
       if (country) params.set("country", country);
       if (status) params.set("operationalStatus", status);
-      const response = await fetch(`/api/hubs?${params}`, { headers: authHeaders() });
+      const response = await operationsFetch(`/api/hubs?${params}`, { headers: authHeaders() });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Unable to load locations.");
       setHubs(data.hubs || []);
@@ -118,7 +121,7 @@ export default function LocationManager({ authHeaders, isAdmin }) {
           lng: form.coordinates.lng === "" ? undefined : Number(form.coordinates.lng),
         },
       };
-      const response = await fetch(editing ? `/api/hubs/${selected.code}` : "/api/hubs", {
+      const response = await operationsFetch(editing ? `/api/hubs/${selected.code}` : "/api/hubs", {
         method: editing ? "PATCH" : "POST",
         headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -145,7 +148,7 @@ export default function LocationManager({ authHeaders, isAdmin }) {
       return;
     }
     setError("");
-    const response = await fetch(`/api/hubs/${hub.code}`, {
+    const response = await operationsFetch(`/api/hubs/${hub.code}`, {
       method: "PATCH",
       headers: { ...authHeaders(), "Content-Type": "application/json" },
       body: JSON.stringify({ operationalStatus: activate ? "active" : "inactive" }),
@@ -167,7 +170,7 @@ export default function LocationManager({ authHeaders, isAdmin }) {
     setError("");
     setMessage("Locating address...");
     try {
-      const response = await fetch("/api/maps/geocode", {
+      const response = await operationsFetch("/api/maps/geocode", {
         method: "POST",
         headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -190,7 +193,7 @@ export default function LocationManager({ authHeaders, isAdmin }) {
   };
 
   const seedNetwork = async () => {
-    const response = await fetch("/api/hubs/seed/verified-network", {
+    const response = await operationsFetch("/api/hubs/seed/verified-network", {
       method: "POST",
       headers: authHeaders(),
     });

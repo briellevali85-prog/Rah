@@ -4,6 +4,7 @@ import SupportConversation from "./SupportConversation.jsx";
 import TrackingMap from "./TrackingMap.jsx";
 import ShipmentTrackingView from "./ShipmentTrackingView.jsx";
 import { CustomerPaymentPage, PaymentsPage } from "./CustomerPayments.jsx";
+import { authFetch } from "../utils/authClient.js";
 
 const navigation = [
   ["Overview", "/account", "⌂"],
@@ -34,20 +35,13 @@ async function readJson(response) {
   }
 }
 
-function useAccountRequest(token) {
+function useAccountRequest() {
   return useCallback(async (url, options = {}) => {
-    const response = await fetch(url, {
-      ...options,
-      headers: {
-        ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
-        Authorization: `Bearer ${token}`,
-        ...options.headers,
-      },
-    });
+    const response = await authFetch(url, options, "customer");
     const data = await readJson(response);
     if (!response.ok) throw new Error(data.message || "The request could not be completed.");
     return data;
-  }, [token]);
+  }, []);
 }
 
 function AccountHeader({ user, onLogout, menuOpen, setMenuOpen }) {
@@ -89,7 +83,7 @@ function AccountNavigation({ user, onLogout, open }) {
 }
 
 function OverviewPage({ token }) {
-  const request = useAccountRequest(token);
+  const request = useAccountRequest();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -151,7 +145,7 @@ function OverviewPage({ token }) {
 }
 
 function ShipmentsPage({ token }) {
-  const request = useAccountRequest(token);
+  const request = useAccountRequest();
   const detailNumber = window.location.pathname.split("/account/shipments/")[1];
   const [shipments, setShipments] = useState([]);
   const [detail, setDetail] = useState(null);
@@ -218,8 +212,8 @@ function ShipmentsPage({ token }) {
   );
 }
 
-function AddressesPage({ token, user, setUser }) {
-  const request = useAccountRequest(token);
+function AddressesPage({ user, setUser }) {
+  const request = useAccountRequest();
   const blank = { label: "", category: "home", contactName: user.fullName || "", companyName: "", email: "", phone: user.phone || "", country: user.countryOfResidence || "", state: "", city: "", postalCode: "", street: "", building: "", district: "", additionalInformation: "", deliveryInstructions: "", defaultSender: false, defaultRecipient: false, frequentlyUsed: false };
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(blank);
@@ -282,7 +276,7 @@ function AddressesPage({ token, user, setUser }) {
 }
 
 function QuotesPage({ token }) {
-  const request = useAccountRequest(token);
+  const request = useAccountRequest();
   const [records, setRecords] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [bulkQuotes, setBulkQuotes] = useState([]);
@@ -296,7 +290,7 @@ function QuotesPage({ token }) {
   const download = async (record) => {
     setBusy(record.trackingNumber);
     try {
-      const response = await fetch(`/api/payments/${encodeURIComponent(record.trackingNumber)}/receipt`, { headers: { Authorization: `Bearer ${token}` } });
+      const response = await authFetch(`/api/payments/${encodeURIComponent(record.trackingNumber)}/receipt`, {}, "customer");
       if (!response.ok) { const data = await readJson(response); throw new Error(data.message); }
       const blob = await response.blob();
       const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `rihla-receipt-${record.trackingNumber}.html`; link.click();
@@ -339,7 +333,7 @@ function QuotesPage({ token }) {
 }
 
 function SupportPage({ token }) {
-  const request = useAccountRequest(token);
+  const request = useAccountRequest();
   const [tickets, setTickets] = useState([]);
   const [selected, setSelected] = useState(null);
   const [error, setError] = useState("");
@@ -357,8 +351,8 @@ function SupportPage({ token }) {
   );
 }
 
-function ProfilePage({ token, user, setUser }) {
-  const request = useAccountRequest(token);
+function ProfilePage({ user, setUser }) {
+  const request = useAccountRequest();
   const [tab, setTab] = useState("personal");
   const [form, setForm] = useState({
     firstName: user.firstName || user.fullName.split(" ")[0] || "",
@@ -533,8 +527,8 @@ function SecuritySettings({ user, setUser, request, setFeedback }) {
   );
 }
 
-function SettingsPage({ token, user, setUser }) {
-  const request = useAccountRequest(token);
+function SettingsPage({ user, setUser }) {
+  const request = useAccountRequest();
   const [tab, setTab] = useState("personal");
   const [delivery, setDelivery] = useState(user.deliveryPreferences || {});
   const [regional, setRegional] = useState(user.regionalPreferences || {});
@@ -585,12 +579,12 @@ export default function CustomerAccountPortal({ user, token, setUser, onLogout }
   let page;
   if (path === "/account/shipments" || path.startsWith("/account/shipments/")) page = <ShipmentsPage token={token} />;
   else if (path.startsWith("/account/pay/")) page = <CustomerPaymentPage token={token} />;
-  else if (path === "/account/addresses") page = <AddressesPage token={token} user={user} setUser={setUser} />;
+  else if (path === "/account/addresses") page = <AddressesPage user={user} setUser={setUser} />;
   else if (path === "/account/quotes") page = <QuotesPage token={token} />;
   else if (path === "/account/payments") page = <PaymentsPage token={token} />;
   else if (path === "/account/support") page = <SupportPage token={token} />;
-  else if (path === "/account/profile") page = <ProfilePage token={token} user={user} setUser={setUser} />;
-  else if (path === "/account/settings") page = <SettingsPage token={token} user={user} setUser={setUser} />;
+  else if (path === "/account/profile") page = <ProfilePage user={user} setUser={setUser} />;
+  else if (path === "/account/settings") page = <SettingsPage user={user} setUser={setUser} />;
   else page = <OverviewPage token={token} />;
   return <div className="account-shell"><AccountHeader user={user} onLogout={onLogout} menuOpen={menuOpen} setMenuOpen={setMenuOpen} /><AccountNavigation user={user} onLogout={onLogout} open={menuOpen} /><main className="account-content">{page}</main>{menuOpen && <button type="button" className="account-nav-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}</div>;
 }

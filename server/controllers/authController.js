@@ -4,9 +4,11 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { sendEmail } from "../services/notificationService.js";
 import User from "../models/User.js";
+import UserSession from "../models/UserSession.js";
 import { isValidE164Phone, isValidEmail } from "../utils/contactValidation.js";
 import {
   consumeRecoveryCode,
+  clearRefreshCookie,
   createSession,
   createTwoFactorChallenge,
   hashSecurityValue,
@@ -14,6 +16,10 @@ import {
   verifyTwoFactorChallenge,
   verifyTotp,
   verifyPhoneOtp,
+  readCookie,
+  refreshCookieName,
+  rotateSession,
+  setRefreshCookie,
 } from "../services/accountSecurityService.js";
 
 
@@ -46,6 +52,27 @@ export const publicUser = (user) => ({
   savedAddresses: user.savedAddresses,
   createdAt: user.createdAt,
 });
+
+const establishSession = async (res, user, req) => {
+  const session = await createSession(user, req);
+  setRefreshCookie(res, user.role, session.refreshToken);
+  return session.token;
+};
+
+const acceptsCookieOrigin = (req) => {
+  const origin = String(req.get("origin") || "").replace(/\/+$/, "");
+  if (!origin) return true;
+  const allowed = new Set([
+    "https://rihlaworldwide.com",
+    "https://www.rihlaworldwide.com",
+    "https://support.rihlaworldwide.com",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    process.env.CLIENT_URL || "",
+    ...(process.env.CLIENT_ALLOWED_ORIGINS || "").split(","),
+  ].map((item) => item.trim().replace(/\/+$/, "")).filter(Boolean));
+  return allowed.has(origin);
+};
 
 export const registerCustomer = async (req, res, next) => {
   try {
@@ -125,7 +152,7 @@ export const registerCustomer = async (req, res, next) => {
       role: "customer",
     });
 
-    const token = await createSession(user, req);
+    const token = await establishSession(res, user, req);
     user.accountAudit.push({
       action: "login",
       detail: `Signed in from ${req.ip || "unknown IP"}.`,
@@ -223,7 +250,7 @@ export const loginCustomer = async (req, res, next) => {
           : "Enter the code from your authenticator app or a recovery code.",
       });
     }
-    const token = await createSession(user, req);
+    const token = await establishSession(res, user, req);
     user.accountAudit.push({
       action: "login",
       detail: `Signed in from ${req.ip || "unknown IP"}.`,
@@ -300,7 +327,7 @@ export const loginOperations = async (req, res, next) => {
       });
     }
 
-    const token = await createSession(user, req);
+    const token = await establishSession(res, user, req);
     user.accountAudit.push({ action: "login", detail: `Operations sign-in from ${req.ip || "unknown IP"}.`, timestamp: new Date() });
     user.accountAudit = user.accountAudit.slice(-100);
     await user.save();
@@ -330,6 +357,56 @@ export const getCurrentUser = async (req, res) => {
     success: true,
     user: publicUser(user),
   });
+};
+
+export const refreshSession = async (req, res, next) => {
+  try {
+    if (!acceptsCookieOrigin(req)) return res.status(403).json({ success: false, message: "Origin is not allowed." });
+    const scope = String(req.query.scope || "customer");
+    if (!["customer", "operations"].includes(scope)) {
+      return res.status(400).json({ success: false, message: "Invalid session scope." });
+    }
+    const cookieRole = scope === "operations" ? "admin" : "customer";
+    const refreshToken = readCookie(req, refreshCookieName(cookieRole));
+    if (!refreshToken) return res.status(401).json({ success: false, code: "SESSION_REQUIRED", message: "Sign in to continue." });
+    const rotated = await rotateSession(refreshToken, scope);
+    if (!rotated) {
+      clearRefreshCookie(res, cookieRole);
+      return res.status(401).json({ success: false, code: "SESSION_EXPIRED", message: "Your session expired. Sign in again." });
+    }
+    setRefreshCookie(res, rotated.role, rotated.refreshToken);
+    return res.json({ success: true, token: rotated.token, user: publicUser(rotated.user) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const logoutSession = async (req, res, next) => {
+  try {
+    if (!acceptsCookieOrigin(req)) return res.status(403).json({ success: false, message: "Origin is not allowed." });
+    if (req.user) {
+      await UserSession.updateOne(
+        { sessionId: req.user.sessionId, user: req.user.id, revokedAt: null },
+        { $set: { revokedAt: new Date() } }
+      );
+    } else {
+      const refreshTokens = [
+        readCookie(req, refreshCookieName("customer")),
+        readCookie(req, refreshCookieName("admin")),
+      ].filter(Boolean);
+      if (refreshTokens.length) {
+        await UserSession.updateMany(
+          { refreshTokenHash: { $in: refreshTokens.map(hashSecurityValue) }, revokedAt: null },
+          { $set: { revokedAt: new Date() } }
+        );
+      }
+    }
+    clearRefreshCookie(res, "customer");
+    clearRefreshCookie(res, "admin");
+    return res.json({ success: true, message: "Signed out." });
+  } catch (error) {
+    next(error);
+  }
 };
 
 export const completeTwoFactorLogin = async (req, res, next) => {
@@ -364,7 +441,7 @@ export const completeTwoFactorLogin = async (req, res, next) => {
       if (!valid && code.includes("-")) valid = await consumeRecoveryCode(user, code);
     }
     if (!valid) return res.status(401).json({ success: false, message: "Verification code is invalid or expired." });
-    const token = await createSession(user, req);
+    const token = await establishSession(res, user, req);
     user.twoFactorChallengeHash = null;
     user.twoFactorChallengeExpires = null;
     user.accountAudit.push({
@@ -419,7 +496,15 @@ export const requestPasswordReset = async (req, res, next) => {
     }
     const user = await User.findOne({ email }).select("+passwordResetTokenHash +passwordResetExpires");
 
-    if (user) {
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        code: "ACCOUNT_NOT_FOUND",
+        message: "No RIHLA account exists for this email. Create an account to continue.",
+      });
+    }
+
+    {
       const rawToken = crypto.randomBytes(32).toString("hex");
       user.passwordResetTokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
       user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000);
@@ -444,12 +529,10 @@ export const requestPasswordReset = async (req, res, next) => {
       }
       return res.json({
         success: true,
-        message: "If the account exists, password reset instructions have been queued.",
+        message: "Password reset instructions have been sent to your email.",
         developmentResetToken: process.env.NODE_ENV === "production" ? undefined : rawToken
       });
     }
-
-    return res.json({ success: true, message: "If the account exists, password reset instructions have been queued." });
   } catch (error) { next(error); }
 };
 
@@ -471,6 +554,10 @@ export const resetPassword = async (req, res, next) => {
     user.passwordResetTokenHash = null;
     user.passwordResetExpires = null;
     await user.save();
+    await UserSession.updateMany(
+      { user: user._id, revokedAt: null },
+      { $set: { revokedAt: new Date() } }
+    );
 
     return res.json({ success: true, message: "Password reset successfully." });
   } catch (error) { next(error); }

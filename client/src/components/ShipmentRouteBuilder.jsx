@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
+import { authFetch } from "../utils/authClient.js";
+
+const operationsFetch = (url, options = {}) => authFetch(url, options, "operations");
 import HubSelector from "./HubSelector.jsx";
 import LocationCatalogue from "./LocationCatalogue.jsx";
 
@@ -36,10 +39,10 @@ export default function ShipmentRouteBuilder({ shipment, authHeaders, isAdmin, o
     const load = async () => {
       try {
         const [hubResponse, planResponse, templateResponse, historyResponse] = await Promise.all([
-          fetch("/api/hubs?eligible=true&all=true", { headers: authHeaders() }),
-          fetch(`/api/route-plans/shipment/${shipment._id}`, { headers: authHeaders() }),
-          fetch("/api/route-templates", { headers: authHeaders() }),
-          fetch(`/api/route-plans/shipment/${shipment._id}/history`, { headers: authHeaders() }),
+          operationsFetch("/api/hubs?eligible=true&all=true", { headers: authHeaders() }),
+          operationsFetch(`/api/route-plans/shipment/${shipment._id}`, { headers: authHeaders() }),
+          operationsFetch("/api/route-templates", { headers: authHeaders() }),
+          operationsFetch(`/api/route-plans/shipment/${shipment._id}/history`, { headers: authHeaders() }),
         ]);
         const hubData = await hubResponse.json();
         if (!hubResponse.ok) throw new Error(hubData.message || "Unable to load locations.");
@@ -132,7 +135,7 @@ export default function ShipmentRouteBuilder({ shipment, authHeaders, isAdmin, o
     if (!isAdmin) return;
     const name = window.prompt("Name this route template");
     if (!name?.trim()) return;
-    const response = await fetch("/api/route-templates", {
+    const response = await operationsFetch("/api/route-templates", {
       method: "POST",
       headers: { ...authHeaders(), "Content-Type": "application/json" },
       body: JSON.stringify({ name, description: "Saved from the manual shipment route builder.", stops }),
@@ -263,7 +266,7 @@ export default function ShipmentRouteBuilder({ shipment, authHeaders, isAdmin, o
       const endpoint = existingPlanId && !createNewVersion
         ? `/api/route-plans/${existingPlanId}`
         : "/api/route-plans";
-      const response = await fetch(endpoint, {
+      const response = await operationsFetch(endpoint, {
         method: existingPlanId && !createNewVersion ? "PATCH" : "POST",
         headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -275,7 +278,7 @@ export default function ShipmentRouteBuilder({ shipment, authHeaders, isAdmin, o
       setActivePlanId(routePlanId);
 
       if (confirm) {
-        const confirmResponse = await fetch(`/api/route-plans/${routePlanId}/confirm`, {
+        const confirmResponse = await operationsFetch(`/api/route-plans/${routePlanId}/confirm`, {
           method: "POST",
           headers: authHeaders(),
         });

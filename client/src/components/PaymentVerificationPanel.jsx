@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { authFetch } from "../utils/authClient.js";
+
+const operationsFetch = (url, options = {}) => authFetch(url, options, "operations");
 
 const formatStatus = (value = "") => value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
@@ -13,8 +16,8 @@ export default function PaymentVerificationPanel({ authHeaders }) {
 
   const load = useCallback(async () => {
     const [pendingResponse, allResponse] = await Promise.all([
-      fetch("/api/payments/admin/pending", { headers: authHeaders() }),
-      fetch("/api/payments/admin/all?limit=200", { headers: authHeaders() }),
+      operationsFetch("/api/payments/admin/pending", { headers: authHeaders() }),
+      operationsFetch("/api/payments/admin/all?limit=200", { headers: authHeaders() }),
     ]);
     const pendingData = await pendingResponse.json();
     const allData = await allResponse.json();
@@ -25,8 +28,8 @@ export default function PaymentVerificationPanel({ authHeaders }) {
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetch("/api/payments/admin/pending", { headers: authHeaders() }),
-      fetch("/api/payments/admin/all?limit=200", { headers: authHeaders() }),
+      operationsFetch("/api/payments/admin/pending", { headers: authHeaders() }),
+      operationsFetch("/api/payments/admin/all?limit=200", { headers: authHeaders() }),
     ]).then(async ([pendingResponse, allResponse]) => {
       const pendingData = await pendingResponse.json();
       const allData = await allResponse.json();
@@ -46,7 +49,7 @@ export default function PaymentVerificationPanel({ authHeaders }) {
     setNotes("");
     setError("");
     try {
-      const response = await fetch(`/api/payments/admin/${payment._id}/audit`, { headers: authHeaders() });
+      const response = await operationsFetch(`/api/payments/admin/${payment._id}/audit`, { headers: authHeaders() });
       const data = await response.json();
       setAudit(data.logs || []);
     } catch {
@@ -58,7 +61,7 @@ export default function PaymentVerificationPanel({ authHeaders }) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`/api/payments/admin/${selected._id}/${verified ? "verify" : "reject"}`, {
+      const response = await operationsFetch(`/api/payments/admin/${selected._id}/${verified ? "verify" : "reject"}`, {
         method: "POST",
         headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify(verified ? { verificationNotes: notes } : { rejectionReason: notes }),
@@ -76,7 +79,7 @@ export default function PaymentVerificationPanel({ authHeaders }) {
 
   const viewEvidence = async (file) => {
     try {
-      const response = await fetch(`/api/payments/${selected._id}/evidence/${file.gridFsId}`, { headers: authHeaders() });
+      const response = await operationsFetch(`/api/payments/${selected._id}/evidence/${file.gridFsId}`, { headers: authHeaders() });
       if (!response.ok) throw new Error("Unable to open the payment evidence.");
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
@@ -96,7 +99,7 @@ export default function PaymentVerificationPanel({ authHeaders }) {
     if (!refundNotes || refundNotes.trim().length < 10) return;
     setBusy(true);
     try {
-      const response = await fetch(`/api/payments/admin/${payment._id}/refund`, {
+      const response = await operationsFetch(`/api/payments/admin/${payment._id}/refund`, {
         method: "POST",
         headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ amount: Number(amount), refundReference, notes: refundNotes, refundMethod: payment.method }),

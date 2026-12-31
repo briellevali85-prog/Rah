@@ -1,16 +1,36 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { services } from "../content/services.js";
 
 export default function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [quickLinksOpen, setQuickLinksOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
+  const menuButtonRef = useRef(null);
+  const menuRef = useRef(null);
 
   const closeMenus = () => {
     setMenuOpen(false);
     setQuickLinksOpen(false);
     setServicesOpen(false);
   };
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    menuRef.current?.querySelector("a, button")?.focus();
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [menuOpen]);
 
   return (
     <header className="navbar">
@@ -23,6 +43,7 @@ export default function SiteHeader() {
       </a>
 
       <button
+        ref={menuButtonRef}
         type="button"
         className="nav-menu-toggle"
         aria-label={menuOpen ? "Close navigation" : "Open navigation"}
@@ -34,7 +55,7 @@ export default function SiteHeader() {
         <span />
         <span />
       </button>
-      <nav id="primary-navigation" className={`nav-links${menuOpen ? " is-open" : ""}`} aria-label="Primary">
+      <nav ref={menuRef} id="primary-navigation" className={`nav-links${menuOpen ? " is-open" : ""}`} aria-label="Primary">
         <a href="/" onClick={closeMenus}>Home</a>
         <div className={`nav-services ${servicesOpen ? "expanded" : ""}`}>
           <a href="/services" onClick={closeMenus}>Our Services</a>

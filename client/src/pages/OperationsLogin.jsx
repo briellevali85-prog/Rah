@@ -1,7 +1,6 @@
 
 import { useState } from "react";
-
-const TOKEN_KEY = "rihla_operations_token";
+import { setAuthToken } from "../utils/authClient.js";
 
 export default function OperationsLogin() {
   const [email, setEmail] = useState("valientbrielle@gmail.com");
@@ -19,6 +18,7 @@ export default function OperationsLogin() {
     try {
       const response = await fetch("/api/auth/operations-login", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
         signal: controller.signal,
@@ -34,7 +34,7 @@ export default function OperationsLogin() {
         throw new Error("This account does not have operations access.");
       }
 
-      sessionStorage.setItem(TOKEN_KEY, data.token);
+      setAuthToken("operations", data.token);
       window.location.replace("/operations");
     } catch (err) {
       setError(err.name === "AbortError"

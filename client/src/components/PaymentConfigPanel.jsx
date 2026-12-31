@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import { authFetch } from "../utils/authClient.js";
 import "../operations.css";
 
 const API = "/api/payments";
+const operationsFetch = (url, options = {}) => authFetch(url, options, "operations");
 
 function PaymentConfigPanel({ authHeaders }) {
   const [activeTab, setActiveTab] = useState("bank-accounts");
@@ -87,10 +89,10 @@ function PaymentConfigPanel({ authHeaders }) {
     setError("");
     try {
       const [banks, cryptos, quicks, atms] = await Promise.all([
-        fetch(`${API}/config/bank-accounts`, { headers: authHeaders() }).then(r => r.json()),
-        fetch(`${API}/config/crypto`, { headers: authHeaders() }).then(r => r.json()),
-        fetch(`${API}/config/quick-banking`, { headers: authHeaders() }).then(r => r.json()),
-        fetch(`${API}/config/atm-deposit`, { headers: authHeaders() }).then(r => r.json()),
+        operationsFetch(`${API}/config/bank-accounts`, { headers: authHeaders() }).then(r => r.json()),
+        operationsFetch(`${API}/config/crypto`, { headers: authHeaders() }).then(r => r.json()),
+        operationsFetch(`${API}/config/quick-banking`, { headers: authHeaders() }).then(r => r.json()),
+        operationsFetch(`${API}/config/atm-deposit`, { headers: authHeaders() }).then(r => r.json()),
       ]);
       if (banks.success) setBankAccounts(banks.accounts);
       if (cryptos.success) setCryptoConfigs(cryptos.configs);
@@ -120,7 +122,7 @@ function PaymentConfigPanel({ authHeaders }) {
     try {
       const url = isEdit ? `${API}/config/${endpoint}/${id}` : `${API}/config/${endpoint}`;
       const method = isEdit ? "PUT" : "POST";
-      const response = await fetch(url, {
+      const response = await operationsFetch(url, {
         method,
         headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -143,7 +145,7 @@ function PaymentConfigPanel({ authHeaders }) {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`${API}/config/${endpoint}/${id}`, {
+      const response = await operationsFetch(`${API}/config/${endpoint}/${id}`, {
         method: "DELETE",
         headers: authHeaders(),
       });

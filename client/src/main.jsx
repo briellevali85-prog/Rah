@@ -18,6 +18,7 @@ import BulkGoodsPage from "./pages/BulkGoodsPage.jsx";
 import ReviewsPage from "./pages/ReviewsPage.jsx";
 
 import "./index.css";
+import "./adaptive.css";
 
 const path = window.location.pathname;
 let page = <App />;

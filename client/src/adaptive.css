@@ -1,0 +1,363 @@
+/* Small-screen and touch adaptations shared by all RIHLA surfaces. */
+
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+input,
+select,
+textarea,
+button,
+a {
+  min-width: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+pre,
+code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@supports (height: 100dvh) {
+  .nav-links {
+    min-height: 100dvh;
+  }
+
+  .ops-modal-backdrop,
+  .support-conversation-modal {
+    height: 100dvh;
+  }
+}
+
+@media (max-width: 760px) {
+  .navbar {
+    min-height: calc(64px + env(safe-area-inset-top));
+    height: auto;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .nav-links {
+    width: min(100%, 420px);
+    margin-left: auto;
+    padding:
+      calc(76px + env(safe-area-inset-top))
+      max(20px, env(safe-area-inset-right))
+      calc(24px + env(safe-area-inset-bottom))
+      max(20px, env(safe-area-inset-left));
+  }
+
+  .nav-links > a,
+  .nav-services > a,
+  .nav-links .nav-services-list a,
+  .quick-links-menu a {
+    min-height: 44px;
+  }
+
+  .nav-menu-toggle,
+  .nav-services-toggle,
+  .quick-links-toggle {
+    width: 44px;
+    height: 44px;
+  }
+
+  .reviews-page__filter-tab,
+  .account-settings-nav button,
+  .account-pagination button {
+    min-height: 44px;
+  }
+
+  .hero-content,
+  .tracking-copy,
+  .tracking-card,
+  .section-heading,
+  .about-copy,
+  .company-hero-copy,
+  .company-hero-visual {
+    min-width: 0;
+  }
+
+  .hero-actions,
+  .company-hero-actions,
+  .contact-card-actions,
+  .booking-success-actions {
+    align-items: stretch;
+  }
+
+  .hero-actions .button,
+  .company-hero-actions .button,
+  .tracking-input button {
+    min-height: 48px;
+  }
+
+  .tracking-input {
+    height: auto;
+    flex-direction: column;
+  }
+
+  .tracking-input input {
+    min-height: 48px;
+  }
+
+  .tracking-input button {
+    width: 100%;
+  }
+
+  .service-strip {
+    gap: 12px 16px;
+  }
+
+  .service-strip > div {
+    flex: 1 1 140px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 560px) {
+  input,
+  select,
+  textarea,
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="number"],
+  .customer-form input,
+  .booking-fields-grid input,
+  .booking-fields-grid select,
+  .site input,
+  .site select,
+  .site textarea,
+  .tracking-input input,
+  .customer-auth-page input,
+  .customer-auth-page select,
+  .customer-auth-page textarea,
+  .contact-request-form input,
+  .contact-request-form select,
+  .contact-request-form textarea,
+  .ops-update-form input,
+  .ops-update-form select,
+  .ops-update-form textarea {
+    font-size: max(16px, 1rem) !important;
+  }
+
+  .button,
+  .customer-primary-button,
+  .customer-secondary-button,
+  .ops-submit-button,
+  .ops-refresh-button,
+  .ops-view-button,
+  .account-primary-action,
+  .account-secondary-action {
+    min-height: 44px;
+  }
+
+  .tracking-section,
+  .services-section,
+  .reviews-section,
+  .reviews-page__list,
+  .company-section,
+  .company-closing {
+    padding-inline: clamp(16px, 5vw, 24px);
+  }
+
+  .tracking-card,
+  .contact-form-panel,
+  .ticket-lookup-panel,
+  .contact-support-card,
+  .contact-faq-group,
+  .about-purpose-grid article,
+  .booking-form-section {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .tracking-card-footer,
+  .tracking-route,
+  .tracking-map-heading,
+  .tracking-map-footer,
+  .contact-card-actions,
+  .support-conversation__header,
+  .support-conversation__actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .tracking-route > div:last-child,
+  .tracking-map-footer p {
+    text-align: left;
+  }
+
+  .tracking-map-canvas,
+  .tracking-map-unavailable {
+    width: 100%;
+    min-width: 0;
+    height: clamp(240px, 72vw, 320px);
+  }
+
+  .account-mobile-header {
+    padding-top: env(safe-area-inset-top);
+    min-height: calc(62px + env(safe-area-inset-top));
+  }
+
+  .account-sidebar {
+    width: min(280px, calc(100vw - 40px));
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .account-content {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .account-table-list,
+  .account-financial-row,
+  .account-shipment-row,
+  .account-support-row {
+    min-width: 0;
+  }
+
+  .account-financial-row strong,
+  .account-shipment-row strong,
+  .ops-tracking-number,
+  .ops-detail-tracking > strong {
+    overflow-wrap: anywhere;
+  }
+
+  .ops-sidebar {
+    width: min(280px, calc(100vw - 40px));
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+
+  .ops-topbar {
+    padding-top: env(safe-area-inset-top);
+    height: calc(56px + env(safe-area-inset-top));
+  }
+
+  .ops-table-wrap {
+    max-width: 100%;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  .ops-table {
+    min-width: 720px;
+  }
+
+  .ops-detail-panel {
+    width: 100%;
+    max-width: 100%;
+    min-height: 100dvh;
+  }
+
+  .ops-detail-header {
+    padding-top: calc(16px + env(safe-area-inset-top));
+  }
+
+  .ops-detail-body {
+    padding-bottom: calc(30px + env(safe-area-inset-bottom));
+  }
+
+  .support-inbox__list {
+    max-height: min(260px, 38dvh);
+  }
+
+  .support-conversation {
+    max-height: 100dvh;
+  }
+
+  .support-conversation__messages {
+    min-height: 0;
+    max-height: min(52dvh, 430px);
+  }
+}
+
+@media (max-width: 360px) {
+  .navbar {
+    padding-inline: 10px;
+  }
+
+  .brand {
+    gap: 7px;
+  }
+
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-text strong {
+    font-size: 15px;
+    letter-spacing: 1.4px;
+  }
+
+  .hero,
+  .service-directory-hero,
+  .company-hero {
+    padding-inline: 16px;
+  }
+
+  .hero h1,
+  .company-hero-copy h1,
+  .service-directory-hero h1,
+  .service-detail-copy h1 {
+    overflow-wrap: anywhere;
+  }
+
+  .tracking-card,
+  .booking-form-section,
+  .customer-main-card,
+  .customer-side-card,
+  .customer-notification-card,
+  .ops-stat-card,
+  .ops-content,
+  .company-section,
+  .contact-form-panel,
+  .ticket-lookup-panel {
+    padding-inline: 14px;
+  }
+
+  .account-mobile-header {
+    padding-inline: 12px;
+  }
+
+  .tracking-route-stop {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .tracking-route-stop:not(:last-child)::after {
+    left: 13px;
+  }
+
+  .tracking-route-stop-badges,
+  .customer-notification-actions,
+  .ops-form-actions,
+  .ops-booking-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .footer-layout,
+  .footer-policy-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-links,
+  .account-sidebar,
+  .ops-sidebar {
+    transition: none;
+  }
+}

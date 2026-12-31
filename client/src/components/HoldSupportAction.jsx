@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { authFetch } from "../utils/authClient.js";
+
 import { createPortal } from "react-dom";
 import SupportConversation from "./SupportConversation.jsx";
 
@@ -10,17 +12,11 @@ export default function HoldSupportAction({ trackingNumber, activeHold }) {
   if (!activeHold) return null;
 
   const open = async () => {
-    const token = sessionStorage.getItem("rihla_customer_token");
-    if (!token) {
-      window.location.assign(`/account?holdSupport=${encodeURIComponent(trackingNumber)}`);
-      return;
-    }
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(
-        `/api/support/shipments/${encodeURIComponent(trackingNumber)}/hold-draft`,
-        { headers: { Authorization: `Bearer ${token}` } }
+      const response = await authFetch(
+        `/api/support/shipments/${encodeURIComponent(trackingNumber)}/hold-draft`
       );
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "Unable to prepare the support conversation.");

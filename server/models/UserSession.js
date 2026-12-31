@@ -4,6 +4,7 @@ const userSessionSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
   sessionId: { type: String, required: true, unique: true, index: true },
   tokenHash: { type: String, required: true, unique: true },
+  refreshTokenHash: { type: String, index: true, unique: true, sparse: true },
   role: { type: String, enum: ["customer", "staff", "admin"], required: true },
   ipAddress: { type: String, trim: true, maxlength: 200, default: "" },
   userAgent: { type: String, trim: true, maxlength: 500, default: "" },

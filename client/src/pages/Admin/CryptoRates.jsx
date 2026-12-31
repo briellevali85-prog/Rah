@@ -1,4 +1,7 @@
 import { useState, useEffect } from "react";
+import { authFetch } from "../../utils/authClient.js";
+
+const operationsFetch = (url, options = {}) => authFetch(url, options, "operations");
 
 const CryptoRatesForm = () => {
   const [rates, setRates] = useState({});
@@ -7,11 +10,7 @@ const CryptoRatesForm = () => {
 
   // fetch current rates on mount
   useEffect(() => {
-    fetch("/api/system/crypto-rates", {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("rihla_customer_token")}`,
-      },
-    })
+    operationsFetch("/api/system/crypto-rates")
       .then((r) => {
         if (!r.ok) throw new Error("Failed to load rates");
         return r.json();
@@ -31,22 +30,17 @@ const CryptoRatesForm = () => {
     setLoading(true);
     setError("");
     try {
-      await fetch("/api/system/crypto-rates", {
+      await operationsFetch("/api/system/crypto-rates", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("rihla_customer_token")}`,
         },
         body: JSON.stringify(rates),
       });
       setError("");
       // re‑fetch after save
       await new Promise((r) => setTimeout(r, 200));
-      fetch("/api/system/crypto-rates", {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("rihla_customer_token")}`,
-        },
-      })
+      operationsFetch("/api/system/crypto-rates")
         .then((r) => r.json())
         .then((data) => {
           setRates(data);

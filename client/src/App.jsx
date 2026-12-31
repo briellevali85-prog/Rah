@@ -1,6 +1,5 @@
 
 import { useState } from "react";
-import "./App.css";
 import { businessContent, privacyFaq } from "./content/businessContent.js";
 import { services } from "./content/services.js";
 import SiteFooter from "./components/SiteFooter.jsx";

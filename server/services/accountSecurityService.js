@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import UserSession from "../models/UserSession.js";
+import User from "../models/User.js";
 import { sendNotification } from "./notificationService.js";
 
 const base32Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -53,25 +54,91 @@ export const createTwoFactorChallenge = (user) => jwt.sign(
 export const verifyTwoFactorChallenge = (token) => jwt.verify(token, process.env.JWT_SECRET);
 export const hashSecurityValue = hash;
 
+const accessTokenMinutes = () => Math.min(60, Math.max(5, Number(process.env.ACCESS_TOKEN_MINUTES || 15)));
+const sessionLifetimeDays = () => Math.min(365, Math.max(1, Number(process.env.JWT_SESSION_DAYS || 30)));
+const accessTokenFor = (user, sessionId) => jwt.sign(
+  { userId: String(user._id), sessionId, purpose: "access" },
+  process.env.JWT_SECRET,
+  { expiresIn: `${accessTokenMinutes()}m`, issuer: "rihla-auth", audience: "rihla-api" }
+);
+
+export const refreshCookieName = (role) =>
+  ["staff", "admin"].includes(role) ? "rihla_operations_refresh" : "rihla_customer_refresh";
+
+export const refreshCookieOptions = (role) => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
+  path: "/api/auth",
+  maxAge: sessionLifetimeDays() * 24 * 60 * 60 * 1000,
+  ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
+  name: refreshCookieName(role),
+});
+
+export function setRefreshCookie(res, role, token) {
+  const options = refreshCookieOptions(role);
+  const { name, ...cookieOptions } = options;
+  res.cookie(name, token, cookieOptions);
+}
+
+export function clearRefreshCookie(res, role) {
+  const options = refreshCookieOptions(role);
+  const { name, maxAge: _maxAge, ...cookieOptions } = options;
+  res.clearCookie(name, cookieOptions);
+}
+
+export function readCookie(req, name) {
+  return String(req.headers.cookie || "")
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name}=`))
+    ?.slice(name.length + 1) || "";
+}
+
 export async function createSession(user, req) {
   const sessionId = crypto.randomUUID();
-  const sessionDays = Math.min(365, Math.max(1, Number(process.env.JWT_SESSION_DAYS || 30)));
-  const expiresAt = new Date(Date.now() + sessionDays * 24 * 60 * 60 * 1000);
-  const token = jwt.sign(
-    { userId: String(user._id), sessionId },
-    process.env.JWT_SECRET,
-    { expiresIn: `${sessionDays}d` }
-  );
+  const expiresAt = new Date(Date.now() + sessionLifetimeDays() * 24 * 60 * 60 * 1000);
+  const token = accessTokenFor(user, sessionId);
+  const refreshToken = crypto.randomBytes(48).toString("base64url");
   await UserSession.create({
     user: user._id,
     sessionId,
     tokenHash: hash(token),
+    refreshTokenHash: hash(refreshToken),
     role: user.role,
     ipAddress: req.ip || "",
     userAgent: String(req.headers["user-agent"] || "").slice(0, 500),
     expiresAt,
   });
-  return token;
+  return { token, refreshToken };
+}
+
+export async function rotateSession(refreshToken, role) {
+  const refreshHash = hash(refreshToken);
+  const session = await UserSession.findOne({
+    refreshTokenHash: refreshHash,
+    role: { $in: role === "operations" ? ["staff", "admin"] : ["customer"] },
+    revokedAt: null,
+    expiresAt: { $gt: new Date() },
+  });
+  if (!session) return null;
+  const user = await User.findById(session.user);
+  if (!user || user.accountStatus !== "active") return null;
+  const nextAccessToken = accessTokenFor(user, session.sessionId);
+  const nextRefreshToken = crypto.randomBytes(48).toString("base64url");
+  const rotated = await UserSession.findOneAndUpdate(
+    { _id: session._id, refreshTokenHash: refreshHash, revokedAt: null },
+    {
+      $set: {
+        tokenHash: hash(nextAccessToken),
+        refreshTokenHash: hash(nextRefreshToken),
+        lastSeenAt: new Date(),
+      },
+    },
+    { new: true }
+  );
+  if (!rotated) return null;
+  return { user, role: rotated.role, token: nextAccessToken, refreshToken: nextRefreshToken };
 }
 
 export async function validateSession(token, decoded) {

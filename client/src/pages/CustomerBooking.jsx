@@ -1,3 +1,4 @@
+import { authFetch, getAuthToken } from "../utils/authClient.js";
 
 import { useEffect, useRef, useState } from "react";
 import PhoneInput from "../components/PhoneInput.jsx";
@@ -151,19 +152,11 @@ export default function CustomerBooking() {
   useEffect(() => {
     let active = true;
     const initialize = async () => {
-      const token = sessionStorage.getItem("rihla_customer_token");
-      if (!token) {
-        if (active) setSessionStatus("expired");
-        return;
-      }
       try {
-        const response = await fetch("/api/auth/me", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const response = await authFetch("/api/auth/me");
         const account = await response.json();
         if (!response.ok) {
-          sessionStorage.removeItem("rihla_customer_token");
-          if (active) setSessionStatus("expired");
+          if (active) setSessionStatus("guest");
           return;
         }
         if (active) {
@@ -171,7 +164,7 @@ export default function CustomerBooking() {
           setSavedAddresses(account.user?.savedAddresses || []);
           setBusinessProfile(account.user?.businessProfile?.enabled ? account.user.businessProfile : null);
         }
-        const configResponse = await fetch("/api/pricing/config");
+        const configResponse = await authFetch("/api/pricing/config");
         const config = await configResponse.json();
         if (!configResponse.ok) {
           if (active) setQuoteError(config.message || "Unable to load available quote currencies.");
@@ -184,10 +177,16 @@ export default function CustomerBooking() {
         setPreferredCurrency((current) => currencies.includes(accountCurrency)
           ? accountCurrency
           : currencies.includes(current) ? current : currencies[0]);
-      } catch {
+      } catch (error) {
         if (active) {
-          setSessionStatus("valid");
-          setQuoteError("Pricing configuration is temporarily unavailable. Try again before calculating an estimate.");
+          if (error?.code === "SESSION_REQUIRED") {
+            setSessionStatus("guest");
+          } else if (error?.code === "SESSION_EXPIRED") {
+            setSessionStatus("expired");
+          } else {
+            setSessionStatus("valid");
+            setQuoteError("Pricing configuration is temporarily unavailable. Try again before calculating an estimate.");
+          }
         }
       }
     };
@@ -196,12 +195,12 @@ export default function CustomerBooking() {
   }, []);
 
   const authenticatedBookingRequest = async (url, options = {}) => {
-    const token = sessionStorage.getItem("rihla_customer_token");
+    const token = getAuthToken("customer");
     if (!token) {
       setSessionStatus("expired");
       throw new Error("Sign in to continue your booking.");
     }
-    const response = await fetch(url, {
+    const response = await authFetch(url, {
       ...options,
       headers: {
         ...(options.headers || {}),
@@ -346,7 +345,7 @@ export default function CustomerBooking() {
   };
 
   const findAddress = async (section) => {
-    const token = sessionStorage.getItem("rihla_customer_token");
+    const token = getAuthToken("customer");
     if (!token) {
       window.location.href = "/account";
       return;
@@ -406,7 +405,7 @@ export default function CustomerBooking() {
     setQuoteLoading(true);
     setQuoteError("");
     try {
-      const response = await fetch("/api/pricing/quote", {
+      const response = await authFetch("/api/pricing/quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -441,7 +440,7 @@ export default function CustomerBooking() {
     setLoading(true);
     setError("");
 
-    const token = sessionStorage.getItem("rihla_customer_token");
+    const token = getAuthToken("customer");
 
     if (!token) {
       setLoading(false);
@@ -873,6 +872,25 @@ export default function CustomerBooking() {
           <h1>Your booking session expired.</h1>
           <p>Sign in again before confirming an address or submitting a shipment.</p>
           <a className="customer-primary-button" href="/account">Return to sign in</a>
+        </section>
+      </main>
+    );
+  }
+
+  if (sessionStatus === "guest") {
+    return (
+      <main className="customer-booking-page">
+        <header className="customer-booking-header">
+          <a href="/" className="customer-brand"><span className="customer-brand-mark">R</span><span>RIHLA <small>GLOBAL</small></span></a>
+        </header>
+        <section className="booking-session-expired">
+          <span className="customer-eyebrow">SIGN IN TO BOOK</span>
+          <h1>Use a RIHLA account to start your booking.</h1>
+          <p>Your shipment details remain linked to a verified customer account. Sign in if you already have an account, or create one now.</p>
+          <div className="booking-success-actions">
+            <a className="customer-primary-button" href="/account">Sign in</a>
+            <a className="customer-text-link" href="/account?mode=register">Create an account</a>
+          </div>
         </section>
       </main>
     );

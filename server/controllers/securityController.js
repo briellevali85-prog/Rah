@@ -3,6 +3,7 @@ import UserSession from "../models/UserSession.js";
 import bcrypt from "bcryptjs";
 import {
   createRecoveryCodes,
+  clearRefreshCookie,
   generateTotpSecret,
   publicSession,
   sendPhoneOtp,
@@ -186,6 +187,7 @@ export const logoutCurrentSession = async (req, res, next) => {
       { sessionId: req.user.sessionId, user: req.user.id },
       { $set: { revokedAt: new Date() } }
     );
+    clearRefreshCookie(res, req.user.role);
     return res.json({ success: true, message: "Signed out." });
   } catch (error) {
     next(error);

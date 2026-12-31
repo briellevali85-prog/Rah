@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { authFetch } from "../utils/authClient.js";
+
+const operationsFetch = (url, options = {}) => authFetch(url, options, "operations");
 
 export default function ExchangeRateSettings({ authHeaders, isAdmin }) {
   const [settings, setSettings] = useState(null);
@@ -13,7 +16,7 @@ export default function ExchangeRateSettings({ authHeaders, isAdmin }) {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/system/fx-settings", { headers: authHeaders() });
+      const response = await operationsFetch("/api/system/fx-settings", { headers: authHeaders() });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Unable to load exchange settings.");
       setSettings(data);
@@ -37,7 +40,7 @@ export default function ExchangeRateSettings({ authHeaders, isAdmin }) {
     setMessage("");
     setError("");
     try {
-      const response = await fetch("/api/system/fx-settings", {
+      const response = await operationsFetch("/api/system/fx-settings", {
         method: "PATCH",
         headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ aedPerUsd: Number(aedPerUsd), sourceNote }),
@@ -55,7 +58,7 @@ export default function ExchangeRateSettings({ authHeaders, isAdmin }) {
 
   const refresh = async () => {
     setError("");
-    const response = await fetch("/api/system/fx-settings/refresh", {
+    const response = await operationsFetch("/api/system/fx-settings/refresh", {
       method: "POST",
       headers: authHeaders(),
     });

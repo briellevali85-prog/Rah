@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { authFetch, getAuthToken } from "../utils/authClient.js";
+
 import { businessContent } from "../content/businessContent.js";
 import SiteFooter from "../components/SiteFooter.jsx";
 import SiteHeader from "../components/SiteHeader.jsx";
@@ -163,7 +165,7 @@ export default function ContactPage() {
     const accessToken = window.location.hash.slice(1);
     if (!ticketNumber || !accessToken) return;
 
-    fetch("/api/support/tickets/lookup", {
+    authFetch("/api/support/tickets/lookup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ticketNumber, accessToken }),
@@ -198,11 +200,11 @@ export default function ContactPage() {
     setSupportMessage("");
     setCreatedTicket(null);
     try {
-      const token = sessionStorage.getItem("rihla_customer_token");
+      const token = getAuthToken("customer");
       const body = new FormData();
       Object.entries(form).forEach(([key, value]) => body.set(key, value));
       if (newAttachment) body.set("attachment", newAttachment);
-      const response = await fetch("/api/support/tickets", {
+      const response = await authFetch("/api/support/tickets", {
         method: "POST",
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -232,7 +234,7 @@ export default function ContactPage() {
     setLookupMessage("");
     setLookupTicket(null);
     try {
-      const response = await fetch("/api/support/tickets/lookup", {
+      const response = await authFetch("/api/support/tickets/lookup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ticketNumber: lookupReference, accessToken: lookupToken }),
@@ -489,7 +491,7 @@ export default function ContactPage() {
               </form>
               {lookupMessage && <p className="contact-feedback error" role="alert">{lookupMessage}</p>}
               {lookupTicket && <TicketSummary ticket={lookupTicket} />}
-              {createdTicket && Boolean(sessionStorage.getItem("rihla_customer_token")) && (
+              {createdTicket && Boolean(getAuthToken("customer")) && (
                 <SupportConversation
                   ticketNumber={createdTicket.ticketNumber}
                   accessToken={guestAccessToken}

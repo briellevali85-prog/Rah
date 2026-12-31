@@ -1,16 +1,11 @@
 import { useEffect, useState } from "react";
+import { authFetch } from "../utils/authClient.js";
 
 const formatStatus = (value = "") => value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 async function paymentRequest(token, url, options = {}) {
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
-      ...options.headers,
-    },
-  });
+  void token;
+  const response = await authFetch(url, options, "customer");
   const data = await response.json();
   if (!response.ok) throw new Error(data.message || "The payment request could not be completed.");
   return data;
@@ -34,7 +29,7 @@ export function PaymentsPage({ token }) {
   }, [token]);
   const downloadReceipt = async (payment) => {
     try {
-      const response = await fetch(`/api/payments/records/${payment._id}/receipt`, { headers: { Authorization: `Bearer ${token}` } });
+      const response = await authFetch(`/api/payments/records/${payment._id}/receipt`, {}, "customer");
       if (!response.ok) {
         const data = await response.json();
         throw new Error(data.message || "Unable to download receipt.");

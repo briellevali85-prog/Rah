@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { authFetch, getAuthToken } from "../utils/authClient.js";
+
 import SiteFooter from "../components/SiteFooter.jsx";
 import SiteHeader from "../components/SiteHeader.jsx";
 import "../company-pages.css";
@@ -106,8 +108,8 @@ export default function BulkGoodsPage() {
       })),
     };
     try {
-      const token = sessionStorage.getItem("rihla_customer_token");
-      const response = await fetch("/api/support/bulk-quote-requests", {
+      const token = getAuthToken("customer");
+      const response = await authFetch("/api/support/bulk-quote-requests", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
