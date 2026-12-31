@@ -235,8 +235,12 @@ code {
   }
 
   .ops-sidebar {
-    width: min(280px, calc(100vw - 40px));
+    width: 64px;
     padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+
+  .ops-sidebar.is-open {
+    width: min(260px, calc(100vw - 40px));
   }
 
   .ops-topbar {

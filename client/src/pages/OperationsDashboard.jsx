@@ -297,6 +297,20 @@ function OperationsDashboard() {
 
   const [activeSection, setActiveSection] = useState("overview");
 
+  const selectSection = (section) => {
+    setActiveSection(section);
+    setSidebarOpen(false);
+  };
+
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [sidebarOpen]);
+
   const [overview, setOverview] = useState(null);
   const [shipments, setShipments] = useState([]);
 
@@ -730,6 +744,15 @@ function OperationsDashboard() {
   return (
     <div className="ops-layout">
       <aside id="ops-sidebar" className={`ops-sidebar${sidebarOpen ? " is-open" : ""}`}>
+        <button
+          type="button"
+          className="ops-sidebar-expand"
+          aria-label={sidebarOpen ? "Collapse operations navigation" : "Expand operations navigation"}
+          aria-expanded={sidebarOpen}
+          onClick={() => setSidebarOpen((open) => !open)}
+        >
+          <span aria-hidden="true">{sidebarOpen ? "‹" : "›"}</span>
+        </button>
         <a href="/" className="ops-brand">
           <span className="ops-brand-mark">R</span>
           <span>
@@ -743,42 +766,47 @@ function OperationsDashboard() {
         <nav className="ops-nav">
           <button
             type="button"
+            aria-label="Overview"
             className={activeSection === "overview" ? "active" : ""}
-            onClick={() => setActiveSection("overview")}
+            onClick={() => selectSection("overview")}
           >
-            <span>▦</span> Overview
+            <span aria-hidden="true">▦</span><b className="ops-nav-text">Overview</b>
           </button>
 
           <button
             type="button"
+            aria-label="Bookings"
             className={activeSection === "bookings" ? "active" : ""}
-            onClick={() => setActiveSection("bookings")}
+            onClick={() => selectSection("bookings")}
           >
-            <span>▣</span> Bookings
+            <span aria-hidden="true">▣</span><b className="ops-nav-text">Bookings</b>
           </button>
 
           <button
             type="button"
+            aria-label="Shipments"
             className={activeSection === "shipments" ? "active" : ""}
-            onClick={() => setActiveSection("shipments")}
+            onClick={() => selectSection("shipments")}
           >
-            <span>▤</span> Shipments
+            <span aria-hidden="true">▤</span><b className="ops-nav-text">Shipments</b>
           </button>
 
           <button
             type="button"
+            aria-label="Tracking"
             className={activeSection === "tracking" ? "active" : ""}
-            onClick={() => setActiveSection("tracking")}
+            onClick={() => selectSection("tracking")}
           >
-            <span>⇄</span> Tracking
+            <span aria-hidden="true">⇄</span><b className="ops-nav-text">Tracking</b>
           </button>
 
           <button
             type="button"
+            aria-label="Payments"
             className={activeSection === "payments" ? "active" : ""}
-            onClick={() => setActiveSection("payments")}
+            onClick={() => selectSection("payments")}
           >
-            <span>₿</span> Payments
+            <span aria-hidden="true">₿</span><b className="ops-nav-text">Payments</b>
           </button>
         </nav>
 
@@ -787,39 +815,43 @@ function OperationsDashboard() {
         <nav className="ops-nav">
           <button
             type="button"
+            aria-label="Locations and hubs"
             className={activeSection === "locations" ? "active" : ""}
-            onClick={() => setActiveSection("locations")}
+            onClick={() => selectSection("locations")}
           >
-            <span>⌖</span> Locations & Hubs
+            <span aria-hidden="true">⌖</span><b className="ops-nav-text">Locations & Hubs</b>
           </button>
           <button
             type="button"
+            aria-label="Payment configuration"
             className={activeSection === "payment-config" ? "active" : ""}
-            onClick={() => setActiveSection("payment-config")}
+            onClick={() => selectSection("payment-config")}
           >
-            <span>⚙</span> Payment Config
+            <span aria-hidden="true">⚙</span><b className="ops-nav-text">Payment Config</b>
           </button>
           <button
             type="button"
+            aria-label="Exchange rates"
             className={activeSection === "exchange-rates" ? "active" : ""}
-            onClick={() => setActiveSection("exchange-rates")}
+            onClick={() => selectSection("exchange-rates")}
           >
-            <span>$</span> Exchange Rates
+            <span aria-hidden="true">$</span><b className="ops-nav-text">Exchange Rates</b>
           </button>
           <button
             type="button"
+            aria-label="Support"
             className={activeSection === "support" ? "active" : ""}
-            onClick={() => setActiveSection("support")}
+            onClick={() => selectSection("support")}
           >
-            <span>✉</span> Support
+            <span aria-hidden="true">✉</span><b className="ops-nav-text">Support</b>
           </button>
 
-          <button type="button" disabled>
-            <span>♧</span> Riders <small>SOON</small>
+          <button type="button" aria-label="Riders, coming soon" disabled>
+            <span aria-hidden="true">♧</span><b className="ops-nav-text">Riders</b><small className="ops-nav-text">SOON</small>
           </button>
 
-          <button type="button" disabled>
-            <span>▣</span> Warehouses <small>SOON</small>
+          <button type="button" aria-label="Warehouses, coming soon" disabled>
+            <span aria-hidden="true">▣</span><b className="ops-nav-text">Warehouses</b><small className="ops-nav-text">SOON</small>
           </button>
         </nav>
 
@@ -843,7 +875,7 @@ function OperationsDashboard() {
             aria-label="Open navigation"
             aria-expanded={sidebarOpen}
             aria-controls="ops-sidebar"
-            onClick={() => setSidebarOpen(true)}
+            onClick={() => setSidebarOpen((open) => !open)}
           >
             <span />
           </button>
@@ -869,12 +901,12 @@ function OperationsDashboard() {
 
         <button
           type="button"
-          className="ops-backdrop"
+          className={`ops-backdrop${sidebarOpen ? " is-open" : ""}`}
           aria-label="Close navigation"
           onClick={() => setSidebarOpen(false)}
         />
 
-        <div className="ops-content">
+        <div className="ops-content" onClick={() => sidebarOpen && setSidebarOpen(false)}>
           {activeSection === "support" ? (
             <SupportInbox authHeaders={authHeaders} />
           ) : activeSection === "exchange-rates" ? (
