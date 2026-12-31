@@ -10,8 +10,8 @@ const featuredReview = reviews[0]; // Jafar's review
 const otherReviews = reviews.slice(1);
 
 const stats = [
-  { value: "10", label: "Reviews Displayed", icon: "📝" },
-  { value: "5.0", label: "Average Rating", icon: "★" },
+  { value: String(reviews.length), label: "Reviews Displayed", icon: "📝" },
+  { value: (reviews.reduce((total, review) => total + review.rating, 0) / reviews.length).toFixed(1), label: "Average Rating", icon: "★" },
   { value: "Global", label: "Shipping Reach", icon: "🌍" }
 ];
 
@@ -82,8 +82,8 @@ export default function ReviewsPage() {
             </div>
             <div className="company-hero-visual" aria-hidden="true">
               <div className="company-hero-mark reviews-page__hero-stat">
-                <strong>10</strong>
-                <span>FEATURED REVIEWS</span>
+                <strong>{reviews.length}</strong>
+                <span>CUSTOMER REVIEWS</span>
               </div>
             </div>
           </div>
@@ -220,7 +220,7 @@ export default function ReviewsPage() {
             <div className="eyebrow light"><span /> READY TO SHIP?</div>
             <h2>Start your <em>own journey.</em></h2>
             <p>
-              Join thousands of satisfied customers. Book your shipment today and
+              Join our satisfied customers. Book your shipment today and
               experience the RIHLA difference.
             </p>
             <div className="company-hero-actions">
