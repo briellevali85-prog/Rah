@@ -55,11 +55,12 @@ export const hashSecurityValue = hash;
 
 export async function createSession(user, req) {
   const sessionId = crypto.randomUUID();
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const sessionDays = Math.min(365, Math.max(1, Number(process.env.JWT_SESSION_DAYS || 30)));
+  const expiresAt = new Date(Date.now() + sessionDays * 24 * 60 * 60 * 1000);
   const token = jwt.sign(
     { userId: String(user._id), sessionId },
     process.env.JWT_SECRET,
-    { expiresIn: "7d" }
+    { expiresIn: `${sessionDays}d` }
   );
   await UserSession.create({
     user: user._id,

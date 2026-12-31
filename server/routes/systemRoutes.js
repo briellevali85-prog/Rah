@@ -1,6 +1,9 @@
 import express from "express";
+import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
 import { authenticate, authorize } from "../middleware/authMiddleware.js";
 import SystemConfig from "../models/SystemConfig.js";
+import User from "../models/User.js";
 import {
   getAedUsdConfig,
   getFrankfurterSnapshot,
@@ -9,6 +12,41 @@ import {
 } from "../services/frankfurterService.js";
 
 const router = express.Router();
+
+router.post("/bootstrap-admin", async (req, res, next) => {
+  try {
+    const bootstrapKey = process.env.ADMIN_BOOTSTRAP_KEY;
+    const suppliedKey = String(req.get("X-RIHLA-Bootstrap-Key") || "");
+    if (!bootstrapKey || suppliedKey.length !== bootstrapKey.length ||
+      !crypto.timingSafeEqual(Buffer.from(suppliedKey), Buffer.from(bootstrapKey))) {
+      return res.status(404).json({ success: false, message: "Not found." });
+    }
+
+    const email = String(req.body?.email || process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+    const fullName = String(req.body?.fullName || process.env.ADMIN_FULL_NAME || "").trim();
+    const password = String(req.body?.password || process.env.ADMIN_PASSWORD || "");
+    if (!email || !fullName || password.length < 12) {
+      return res.status(400).json({ success: false, message: "Email, full name and a password of at least 12 characters are required." });
+    }
+
+    const existing = await User.findOne({ email });
+    if (existing) {
+      return res.status(409).json({ success: false, message: "An account already exists for this email." });
+    }
+
+    await User.create({
+      fullName,
+      email,
+      password: await bcrypt.hash(password, 12),
+      role: "admin",
+      accountStatus: "active",
+      emailVerified: true,
+    });
+    return res.status(201).json({ success: true, message: "Administrator created. Remove ADMIN_BOOTSTRAP_KEY from Render now." });
+  } catch (error) {
+    next(error);
+  }
+});
 
 // GET /api/system/crypto-rates   – staff can read the current rates
 router.get("/crypto-rates", authenticate, authorize("staff", "admin"), async (req, res) => {

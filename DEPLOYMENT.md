@@ -6,7 +6,7 @@
 - Support subdomain: `https://support.rihlaworldwide.com`
 - Frontend: Vercel project with root directory `client`
 - Backend: Render service `rihla-api`
-- API service: `https://rihla-api.onrender.com`
+- API service: `https://rah-nsfs.onrender.com`
 - Database: MongoDB Atlas, connected database `rihla`
 - Client routing: Vercel keeps `/api/*` same-origin and rewrites it to Render
 
@@ -22,7 +22,7 @@ The repository is configured as follows:
 
 `client/vercel.json` already:
 
-- proxies `/api/:path*` to `https://rihla-api.onrender.com/api/:path*`;
+- proxies `/api/:path*` to `https://rah-nsfs.onrender.com/api/:path*`;
 - sends `support.rihlaworldwide.com` to the public Contact/Support workflow without changing the displayed hostname; and
 - falls back application routes to `index.html`.
 
@@ -44,7 +44,8 @@ Production environment values in `render.yaml` include:
 CLIENT_URL=https://rihlaworldwide.com
 CLIENT_ALLOWED_ORIGINS=https://rihlaworldwide.com,https://www.rihlaworldwide.com
 GEOCODING_REQUIRED=true
-JWT_EXPIRES_IN=7d
+JWT_EXPIRES_IN=30d
+JWT_SESSION_DAYS=30
 PRICING_CONFIGURED=false
 SUPPORT_REMINDERS_ENABLED=false
 ```
@@ -98,11 +99,28 @@ Successful login redirects to:
 https://rihlaworldwide.com/operations
 ```
 
-If the database is new or an admin account is missing, run this in the Render Shell:
+If the database is new or an admin account is missing and Render Shell is unavailable on the current plan:
 
-```bash
-npm run create-admin
+1. Generate a long random `ADMIN_BOOTSTRAP_KEY` and temporarily set it in Render.
+2. Deploy the service.
+3. Submit the bootstrap request once:
+
+```http
+POST https://rah-nsfs.onrender.com/api/system/bootstrap-admin
+X-RIHLA-Bootstrap-Key: <temporary-key>
+Content-Type: application/json
+
+{
+  "fullName": "Administrator Name",
+  "email": "admin@example.com",
+  "password": "a-new-password-at-least-12-characters"
+}
 ```
+
+4. Remove `ADMIN_BOOTSTRAP_KEY` from Render immediately and redeploy.
+5. Sign in through `/operations/login`.
+
+This route returns not-found while the key is absent and cannot update an existing account. The command `npm run create-admin` remains available for paid environments or local development.
 
 The server stores persistent sessions in MongoDB. A changed `JWT_SECRET`, account removal, suspended account, expired session or new database prevents old operations sessions from continuing.
 
@@ -165,7 +183,7 @@ Bird SMS and WhatsApp remain dormant until their provider credentials and sender
 
 After a backend or configuration change, check in this order:
 
-1. `https://rihla-api.onrender.com/api/health`
+1. `https://rah-nsfs.onrender.com/api/health`
    - Expected: `status: "operational"` and `database: "connected"`.
 2. `https://rihlaworldwide.com/api/health`
    - Confirms the Vercel proxy reaches Render.
