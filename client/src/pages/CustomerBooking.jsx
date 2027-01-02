@@ -3,6 +3,7 @@ import { authFetch, getAuthToken } from "../utils/authClient.js";
 import { useEffect, useRef, useState } from "react";
 import PhoneInput from "../components/PhoneInput.jsx";
 import CountrySelect from "../components/CountrySelect.jsx";
+import RihlaLogo from "../components/RihlaLogo.jsx";
 import "../customer-portal.css";
 
 const currencyByCountry = {
@@ -740,10 +741,7 @@ export default function CustomerBooking() {
       <main className="customer-booking-page">
         <header className="customer-booking-header">
           <a href="/account" className="customer-brand">
-            <span className="customer-brand-mark">R</span>
-            <span>
-              RIHLA <small>GLOBAL</small>
-            </span>
+            <RihlaLogo />
           </a>
 
           <a href="/account" className="customer-back-link">
@@ -863,8 +861,7 @@ export default function CustomerBooking() {
       <main className="customer-booking-page">
         <header className="customer-booking-header">
           <a href="/" className="customer-brand">
-            <span className="customer-brand-mark">R</span>
-            <span>RIHLA <small>GLOBAL</small></span>
+            <RihlaLogo />
           </a>
         </header>
         <section className="booking-session-expired" role="alert">
@@ -881,7 +878,7 @@ export default function CustomerBooking() {
     return (
       <main className="customer-booking-page">
         <header className="customer-booking-header">
-          <a href="/" className="customer-brand"><span className="customer-brand-mark">R</span><span>RIHLA <small>GLOBAL</small></span></a>
+          <a href="/" className="customer-brand"><RihlaLogo /></a>
         </header>
         <section className="booking-session-expired">
           <span className="customer-eyebrow">SIGN IN TO BOOK</span>
@@ -901,10 +898,7 @@ export default function CustomerBooking() {
     <main className="customer-booking-page">
       <header className="customer-booking-header">
         <a href="/account" className="customer-brand">
-          <span className="customer-brand-mark">R</span>
-          <span>
-            RIHLA <small>GLOBAL</small>
-          </span>
+          <RihlaLogo />
         </a>
 
         <a href="/account" className="customer-back-link">

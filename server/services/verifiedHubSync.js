@@ -1,12 +1,18 @@
 import Hub from "../models/Hub.js";
 import { verifiedHubs } from "./hubSeedData.js";
 
+const asCoordinates = (coordinates) => ({
+  lat: Number(coordinates?.lat),
+  lng: Number(coordinates?.lng),
+});
+
 export async function syncVerifiedHubs(updatedBy = null) {
   const results = [];
 
   for (const location of verifiedHubs) {
     try {
-      if (!Number.isFinite(location.coordinates?.lat) || !Number.isFinite(location.coordinates?.lng)) {
+      const coordinates = asCoordinates(location.coordinates);
+      if (!Number.isFinite(coordinates.lat) || !Number.isFinite(coordinates.lng)) {
         throw new Error("Verified coordinates are missing.");
       }
       const result = await Hub.updateOne(
@@ -14,7 +20,7 @@ export async function syncVerifiedHubs(updatedBy = null) {
         {
           $set: {
             ...location,
-            coordinates: location.coordinates,
+            coordinates,
             coordinateStatus: "facility_verified",
             operationalStatus: "active",
             updatedBy,
@@ -26,7 +32,7 @@ export async function syncVerifiedHubs(updatedBy = null) {
       results.push({
         code: location.code,
         status: result.upsertedCount ? "created" : "updated",
-        coordinates: location.coordinates,
+        coordinates,
       });
     } catch (error) {
       results.push({

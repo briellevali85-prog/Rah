@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import TrackingMap from "../components/TrackingMap.jsx";
 import HoldSupportAction from "../components/HoldSupportAction.jsx";
 import WhatsAppContact from "../components/WhatsAppContact.jsx";
+import RihlaLogo from "../components/RihlaLogo.jsx";
 import "../customer-portal.css";
 
 const EVENT_LABELS = {
@@ -209,10 +210,7 @@ export default function TrackingPage() {
     <main className="rihla-tracking-page">
       <header className="customer-booking-header">
         <a href="/" className="customer-brand">
-          <span className="customer-brand-mark">R</span>
-          <span>
-            RIHLA <small>GLOBAL</small>
-          </span>
+          <RihlaLogo />
         </a>
 
         <a href="/account" className="customer-back-link">

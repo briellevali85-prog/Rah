@@ -47,6 +47,10 @@
   text-decoration: none;
 }
 
+.ops-brand .rihla-logo--full {
+  width: 190px;
+}
+
 .ops-brand-mark {
   width: 39px;
   height: 39px;
@@ -850,6 +854,10 @@
 @media (max-width: 1100px) {
   .ops-sidebar {
     width: 215px;
+  }
+
+  .ops-brand .rihla-logo--full {
+    width: 205px;
   }
 
   .ops-content {

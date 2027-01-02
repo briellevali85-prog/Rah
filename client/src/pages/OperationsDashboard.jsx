@@ -6,6 +6,7 @@ import SupportInbox from "../components/SupportInbox.jsx";
 import PaymentConfigPanel from "../components/PaymentConfigPanel.jsx";
 import PaymentVerificationPanel from "../components/PaymentVerificationPanel.jsx";
 import CommunicationsCentre from "../components/CommunicationsCentre.jsx";
+import RihlaLogo from "../components/RihlaLogo.jsx";
 import { authFetch, clearAuthToken, getAuthToken, logoutAuth, refreshAuth } from "../utils/authClient.js";
 import "../operations.css";
 
@@ -755,11 +756,7 @@ function OperationsDashboard() {
           <span aria-hidden="true">{sidebarOpen ? "‹" : "›"}</span>
         </button>
         <a href="/" className="ops-brand">
-          <span className="ops-brand-mark">R</span>
-          <span>
-            <strong>RIHLA GLOBAL</strong>
-            <small>OPERATIONS</small>
-          </span>
+          <RihlaLogo reversed />
         </a>
 
         <div className="ops-nav-label">WORKSPACE</div>

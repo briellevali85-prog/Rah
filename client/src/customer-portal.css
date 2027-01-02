@@ -80,6 +80,12 @@
   letter-spacing: 2px;
 }
 
+.customer-brand .rihla-logo--full {
+  width: 210px;
+}
+
+
+
 .customer-brand small {
   display: block;
   margin-top: 3px;
@@ -3657,6 +3663,7 @@ button.customer-shipment-track:disabled {
 @media (max-width: 820px) {
   .account-mobile-header { position: sticky; top: 0; z-index: 25; display: flex; min-height: 62px; align-items: center; justify-content: space-between; padding: 0 18px; border-bottom: 1px solid #e0e4e8; background: #fff; }
   .account-mobile-header .customer-brand { font-size: 13px; text-decoration: none; }
+  .account-mobile-header .customer-brand .rihla-logo--full { width: 148px; }
   .account-menu-toggle { border: 0; background: transparent; color: var(--customer-navy); font: inherit; font-size: 10px; cursor: pointer; }
   .account-avatar-button { width: 32px; height: 32px; border: 0; cursor: pointer; }
   .account-sidebar { transform: translateX(-100%); transition: transform 180ms ease; }

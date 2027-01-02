@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import RihlaLogo from "./RihlaLogo.jsx";
 import { services } from "../content/services.js";
 
 export default function SiteHeader() {
@@ -35,11 +36,7 @@ export default function SiteHeader() {
   return (
     <header className="navbar">
       <a href="/" className="brand" onClick={closeMenus}>
-        <span className="brand-mark">R</span>
-        <span className="brand-text">
-          <strong>RIHLA</strong>
-          <small>GLOBAL LOGISTICS</small>
-        </span>
+        <RihlaLogo />
       </a>
 
       <button

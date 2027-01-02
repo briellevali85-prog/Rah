@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { setAuthToken } from "../utils/authClient.js";
+import RihlaLogo from "../components/RihlaLogo.jsx";
 
 export default function OperationsLogin() {
   const [email, setEmail] = useState("valientbrielle@gmail.com");
@@ -50,11 +51,7 @@ export default function OperationsLogin() {
     <main style={styles.page}>
       <section style={styles.card}>
         <a href="/" style={styles.brand}>
-          <span style={styles.mark}>R</span>
-          <span>
-            <strong>RIHLA GLOBAL</strong>
-            <small>OPERATIONS</small>
-          </span>
+          <RihlaLogo />
         </a>
 
         <div style={styles.eyebrow}>SECURE OPERATIONS ACCESS</div>
@@ -126,17 +123,6 @@ const styles = {
     textDecoration: "none",
     color: "#101d36",
     marginBottom: 48
-  },
-  mark: {
-    width: 42,
-    height: 42,
-    display: "grid",
-    placeItems: "center",
-    background: "#101d36",
-    color: "#d8b66a",
-    borderRadius: 9,
-    fontSize: 23,
-    fontWeight: 800
   },
   eyebrow: {
     color: "#a27d36",

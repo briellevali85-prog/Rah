@@ -15,9 +15,11 @@ import AtmDepositConfig from "./models/AtmDepositConfig.js";
 import PaymentAuditLog from "./models/PaymentAuditLog.js";
 import NotificationTemplate from "./models/NotificationTemplate.js";
 import NotificationDelivery from "./models/NotificationDelivery.js";
+import Hub from "./models/Hub.js";
 import { startFrankfurterRefreshSchedule } from "./services/frankfurterService.js";
 import { startSupportReminderSchedule } from "./services/supportReminderService.js";
 import { ensureNotificationTemplates, startNotificationOutbox } from "./services/notificationService.js";
+import { syncVerifiedHubs } from "./services/verifiedHubSync.js";
 
 const PORT = process.env.PORT || 5000;
 
@@ -28,6 +30,11 @@ const startServer = async () => {
     }
 
     await connectDB();
+    const hubSync = await syncVerifiedHubs();
+    if (hubSync.failed.length) {
+      console.error(`Verified hub synchronization failed for ${hubSync.failed.length} location(s).`, hubSync.failed);
+    }
+    console.log(`Verified hub network ready: ${hubSync.created} created, ${hubSync.updated} updated.`);
     await ensureNotificationTemplates();
     startFrankfurterRefreshSchedule();
     startSupportReminderSchedule();
@@ -55,6 +62,7 @@ const startServer = async () => {
       PaymentAuditLog.syncIndexes(),
       NotificationTemplate.syncIndexes(),
       NotificationDelivery.syncIndexes(),
+      Hub.syncIndexes(),
     ]).catch((error) => {
       console.error("Background index synchronization failed:", error.message);
     });

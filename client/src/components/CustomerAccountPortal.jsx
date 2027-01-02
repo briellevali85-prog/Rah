@@ -4,6 +4,7 @@ import SupportConversation from "./SupportConversation.jsx";
 import TrackingMap from "./TrackingMap.jsx";
 import ShipmentTrackingView from "./ShipmentTrackingView.jsx";
 import { CustomerPaymentPage, PaymentsPage } from "./CustomerPayments.jsx";
+import RihlaLogo from "./RihlaLogo.jsx";
 import { authFetch } from "../utils/authClient.js";
 
 const navigation = [
@@ -51,7 +52,7 @@ function AccountHeader({ user, onLogout, menuOpen, setMenuOpen }) {
       <button type="button" className="account-menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="account-navigation">
         <span>☰</span> Menu
       </button>
-      <a href="/account" className="customer-brand"><span className="customer-brand-mark">R</span><span>RIHLA <small>GLOBAL</small></span></a>
+      <a href="/account" className="customer-brand"><RihlaLogo /></a>
       <button type="button" className="account-avatar-button" onClick={onLogout} title="Sign out">{initials}</button>
     </header>
   );
@@ -62,7 +63,7 @@ function AccountNavigation({ user, onLogout, open }) {
   const active = path === "/account" ? "/account" : path.startsWith("/account/shipments") ? "/account/shipments" : path;
   return (
     <aside className={`account-sidebar${open ? " is-open" : ""}`} id="account-navigation">
-      <a href="/" className="customer-brand account-sidebar-brand"><span className="customer-brand-mark">R</span><span>RIHLA <small>GLOBAL</small></span></a>
+      <a href="/" className="customer-brand account-sidebar-brand"><RihlaLogo /></a>
       <div className="account-sidebar-user">
         <span>{user.fullName.charAt(0).toUpperCase()}</span>
         <div><strong>{user.fullName}</strong><small>{user.email}</small></div>

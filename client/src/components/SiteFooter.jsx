@@ -1,4 +1,5 @@
 import { businessContent, policyContent } from "../content/businessContent.js";
+import RihlaLogo from "./RihlaLogo.jsx";
 
 export default function SiteFooter() {
   return (
@@ -6,11 +7,7 @@ export default function SiteFooter() {
       <div className="footer-layout">
         <div className="footer-brand">
           <a href="/" className="brand">
-            <span className="brand-mark">R</span>
-            <span className="brand-text">
-              <strong>RIHLA</strong>
-              <small>GLOBAL LOGISTICS</small>
-            </span>
+            <RihlaLogo reversed />
           </a>
           <p>Connecting the world, one delivery at a time.</p>
         </div>

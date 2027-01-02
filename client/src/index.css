@@ -65,6 +65,26 @@ a {
   gap: 12px;
 }
 
+.rihla-logo {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.rihla-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.rihla-logo--full {
+  width: clamp(190px, 15vw, 230px);
+}
+
+.rihla-logo--mark {
+  width: 48px;
+}
+
 .brand-mark {
   width: 43px;
   height: 43px;
@@ -1125,6 +1145,10 @@ a {
   color: white;
 }
 
+.footer .rihla-logo--full {
+  width: 215px;
+}
+
 .footer-brand > p {
   margin-top: 16px;
   font-size: 11px;
@@ -1256,6 +1280,14 @@ a {
     width: 34px;
     height: 34px;
     font-size: 22px;
+  }
+
+  .rihla-logo--full {
+    width: 168px;
+  }
+
+  .footer .rihla-logo--full {
+    width: 180px;
   }
 
   .brand-text strong {

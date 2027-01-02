@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import CustomerAccountPortal from "../components/CustomerAccountPortal.jsx";
+import RihlaLogo from "../components/RihlaLogo.jsx";
 import PhoneInput from "../components/PhoneInput.jsx";
 import { isValidEmail } from "../utils/contactValidation.js";
 import { authFetch, clearAuthToken, getAuthToken, logoutAuth, refreshAuth, setAuthToken } from "../utils/authClient.js";
@@ -176,7 +177,7 @@ export default function CustomerPortal() {
   return (
     <main className="customer-auth-page">
       <header className="customer-booking-header">
-        <a href="/" className="customer-brand"><span className="customer-brand-mark">R</span><span>RIHLA <small>GLOBAL</small></span></a>
+        <a href="/" className="customer-brand"><RihlaLogo /></a>
         <a href="/" className="customer-back-link">← Back to home</a>
       </header>
       <section className="customer-auth-layout">
