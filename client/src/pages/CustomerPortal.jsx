@@ -188,7 +188,7 @@ export default function CustomerPortal() {
           <h2>{mode === "register" ? "Create your RIHLA account" : mode === "forgot" ? "Recover your account" : mode === "reset" ? "Choose a new password" : "Welcome back"}</h2>
           {message && <div className="customer-message" role="status">{message}</div>}
           {twoFactor ? <form onSubmit={submitTwoFactor}>
-            <p>{twoFactor.method === "sms" ? "Enter the SMS code sent to your verified phone, or use a recovery code." : "Enter the code from your authenticator app, or use a recovery code."}</p>
+            <p>Enter the code from your authenticator app, or use a recovery code.</p>
             <label>Verification code<input required value={twoFactorCode} onChange={(event) => setTwoFactorCode(event.target.value)} autoComplete="one-time-code" /></label>
             <button className="customer-primary-button" type="submit" disabled={loading}>{loading ? "Verifying..." : "Verify and sign in"}</button>
             <button className="customer-auth-forgot" type="button" onClick={() => { setTwoFactor(null); setTwoFactorCode(""); setMessage(""); }}>Back to sign in</button>

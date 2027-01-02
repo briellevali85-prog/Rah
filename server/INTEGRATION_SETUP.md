@@ -33,13 +33,12 @@
 - There is no chain RPC/monitoring integration in this release. A customer-supplied transaction hash moves payment only to `manual_review`; it never marks a shipment paid. Staff/admin can review up to 100 pending entries through `GET /api/payments/crypto/pending-review`. Independently verify the transaction's chain, receiving address, asset/token contract, amount, and adequate confirmations, then use the staff-only `POST /api/payments/crypto/:trackingNumber/confirm` endpoint with `{ "confirm": true, "txHash": "<matching hash>", "verificationNotes": "<verification record>" }`. That explicit action records the staff account/time and marks it paid. Do not confirm from a browser redirect or an unverified hash.
 - Therefore, live crypto operation requires the approved rates and receiving addresses above **and** staff capacity to verify every transfer. On-chain automatic confirmation remains disabled until trustworthy read-only RPC/provider configuration and matching/confirmation logic are separately implemented and reviewed.
 
-## Email, SMS and WhatsApp
+## Email and WhatsApp contact
 
 - Email: verify a sender domain in Resend, then set `RESEND_API_KEY` and `NOTIFICATION_FROM_EMAIL`.
-- SMS: configure Bird credentials (`BIRD_API_TOKEN`, `BIRD_API_REGION`, `BIRD_SMS_FROM`) and an approved sender in the target countries.
-- WhatsApp: configure a Meta WhatsApp Business sender and an approved template that accepts one body text parameter. Set its access token, phone-number ID, template name, and language.
+- WhatsApp: configure the public company number in Operations -> Communications. RIHLA uses ordinary `wa.me` links only; no WhatsApp Business API integration is used.
 - Staff can send a customer notification through the authenticated notifications API. Delivery failures are saved in notification history and returned to the caller.
-- Phone verification, authenticator/SMS two-factor authentication and persistent session management are implemented. Verify the configured Bird sender and Resend domain before enabling them in production.
+- Authenticator-app two-factor authentication and persistent session management are implemented.
 
 ## Customer support and Bulk Goods requests
 

@@ -145,6 +145,16 @@
   gap: 12px;
 }
 
+.support-conversation__whatsapp {
+  color: #237a57;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.contact-method-grid .contact-whatsapp-link {
+  color: #237a57;
+}
+
 .support-conversation__actions > small {
   color: #667085;
   font-size: 10px;

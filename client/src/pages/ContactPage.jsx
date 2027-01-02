@@ -5,6 +5,7 @@ import { businessContent } from "../content/businessContent.js";
 import SiteFooter from "../components/SiteFooter.jsx";
 import SiteHeader from "../components/SiteHeader.jsx";
 import SupportConversation from "../components/SupportConversation.jsx";
+import WhatsAppContact from "../components/WhatsAppContact.jsx";
 import "../company-pages.css";
 
 const supportAreas = [
@@ -351,6 +352,7 @@ export default function ContactPage() {
                 <h3>Telephone</h3>
                 <p>Call RIHLA for general assistance.</p>
                 <a href={telephoneHref}>{businessContent.phone}</a>
+                <WhatsAppContact className="contact-whatsapp-link" message="Hello RIHLA Global, I need assistance." />
               </article>
               <article>
                 <h3>Office</h3>

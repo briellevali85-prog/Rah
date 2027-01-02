@@ -128,10 +128,18 @@ export async function runSupportReminders(now = new Date()) {
     let status = "sent";
     let detail = "";
     try {
-      if (!process.env.RESEND_API_KEY || !process.env.NOTIFICATION_FROM_EMAIL) {
+      if (
+        !process.env.RESEND_API_KEY
+        || !(process.env.EMAIL_SUPPORT_FROM || process.env.EMAIL_FROM || process.env.NOTIFICATION_FROM_EMAIL)
+        || process.env.EMAIL_ENABLED === "false"
+      ) {
         throw new Error("Email delivery is not configured.");
       }
-      await sendEmail(recipient, reminder.subject, reminder.text);
+      await sendEmail(recipient, reminder.subject, reminder.text, {
+        sender: "support",
+        category: "support",
+        reference: ticket.ticketNumber,
+      });
       sent += 1;
     } catch (error) {
       status = "failed";

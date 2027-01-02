@@ -30,18 +30,30 @@ services:
         value: "true"
       - key: RESEND_API_KEY
         sync: false
+      - key: EMAIL_ENABLED
+        value: "true"
+      - key: EMAIL_FROM_NAME
+        value: RIHLA Global
+      - key: EMAIL_FROM
+        value: RIHLA Global <notifications@rihlaworldwide.com>
+      - key: EMAIL_SECURITY_FROM
+        value: RIHLA Global <notifications@rihlaworldwide.com>
+      - key: EMAIL_BILLING_FROM
+        value: RIHLA Global Billing <billing@rihlaworldwide.com>
+      - key: EMAIL_SUPPORT_FROM
+        value: RIHLA Global Support <support@rihlaworldwide.com>
+      - key: EMAIL_OPERATIONS_FROM
+        value: RIHLA Global <notifications@rihlaworldwide.com>
+      - key: EMAIL_REPLY_TO
+        value: support@rihlaworldwide.com
+      - key: RESEND_WEBHOOK_SECRET
+        sync: false
       - key: NOTIFICATION_FROM_EMAIL
         sync: false
       - key: SUPPORT_NOTIFICATION_EMAIL
         sync: false
-      - key: BIRD_API_TOKEN
+      - key: WHATSAPP_CONTACT_NUMBER
         sync: false
-      - key: BIRD_API_REGION
-        value: us1
-      - key: BIRD_SMS_FROM
-        sync: false
-      - key: BIRD_SMS_CATEGORY
-        value: authentication
       - key: OPERATIONS_NOTIFICATION_EMAIL
         sync: false
       - key: COMPANY_LEGAL_NAME

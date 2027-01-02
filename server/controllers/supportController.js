@@ -7,7 +7,7 @@ import { getPlannedRoute } from "../services/plannedRoute.js";
 import { getCurrentRouteStop } from "../services/routeTimelineService.js";
 import CustomsRecord from "../models/CustomsRecord.js";
 import User from "../models/User.js";
-import { sendEmail } from "../services/notificationService.js";
+import { sendEmail, sendTemplateNotification, sendOperationsAlert, emailConfiguration } from "../services/notificationService.js";
 import { validateBulkQuoteInput, validateSupportTicketInput } from "../services/supportValidation.js";
 import { storeSupportAttachment, findSupportAttachment, openSupportAttachment } from "../services/supportAttachmentService.js";
 
@@ -18,7 +18,7 @@ const makeReference = (prefix) => {
 
 const makeAccessToken = () => crypto.randomBytes(32).toString("hex");
 const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
-const emailReady = () => Boolean(process.env.RESEND_API_KEY && process.env.NOTIFICATION_FROM_EMAIL);
+const emailReady = () => emailConfiguration().configured;
 const teamEmail = () => process.env.SUPPORT_NOTIFICATION_EMAIL || "rahilbusiness@rahil.com";
 const reminderConfig = () => ({
   firstDelayHours: Math.max(1, Number(process.env.SUPPORT_REMINDER_FIRST_DELAY_HOURS) || 24),
@@ -43,20 +43,22 @@ const sendTicketEmails = async (ticket, trackingLink, detailText) => {
     ? `Use this secure link to check its latest status. It expires in 30 days:\n${trackingLink}`
     : `Open the conversation in your RIHLA account:\n${process.env.CLIENT_URL || "http://localhost:5173"}/account/support?ticket=${encodeURIComponent(ticket.ticketNumber)}${ticket.shipmentReference ? `\n\nView shipment tracking:\n${process.env.CLIENT_URL || "http://localhost:5173"}/account/shipments/${encodeURIComponent(ticket.shipmentReference)}` : ""}`;
   const messages = await Promise.allSettled([
-    sendEmail(
-      ticket.email,
-      ticket.category === "shipment_hold"
-        ? `RIHLA Support Request Received — Shipment ${ticket.shipmentReference}`
-        : `RIHLA support request received — ${ticket.ticketNumber}`,
-      `Hello ${ticket.contactName},\n\nWe have saved your support request. Your reference is ${ticket.ticketNumber}.\n\n${customerInstructions}\n\n${detailText}\n\nRIHLA Global Support`
-    ),
-    sendEmail(
-      teamEmail(),
-      ticket.category === "shipment_hold"
-        ? `New RIHLA shipment-hold support request — ${ticket.shipmentReference}`
-        : `New RIHLA support request — ${ticket.ticketNumber}`,
-      `Ticket: ${ticket.ticketNumber}\nCategory: ${ticket.category}\nSubject: ${ticket.subject}\nCustomer: ${ticket.contactName} <${ticket.email}>\nPhone: ${ticket.phone || "Not provided"}\nShipment/booking reference: ${ticket.shipmentReference || "Not provided"}\nHold location: ${ticket.holdContext?.location || "Not applicable"}\nCustomer-visible requirement: ${ticket.holdContext?.requiredAction || "Not applicable"}\nOpened: ${new Date(ticket.createdAt).toISOString()}\nOperations: ${process.env.CLIENT_URL || "http://localhost:5173"}/operations?shipment=${encodeURIComponent(ticket.shipmentReference || "")}\n\n${ticket.description}`
-    ),
+    sendTemplateNotification({
+      eventKey: "support_request_received",
+      eventId: `support-created:${ticket._id}`,
+      recipient: ticket.email,
+      recipientUser: ticket.customer || null,
+      reference: ticket.ticketNumber,
+      category: "support",
+      variables: { customerName: ticket.contactName, supportReference: ticket.ticketNumber, actionUrl: trackingLink || `${process.env.CLIENT_URL}/account/support?ticket=${encodeURIComponent(ticket.ticketNumber)}` },
+    }),
+    sendOperationsAlert({
+      eventId: `support-created-ops:${ticket._id}`,
+      subject: `New RIHLA support request — ${ticket.ticketNumber}`,
+      message: `${ticket.category}: ${ticket.subject}\nCustomer: ${ticket.contactName} <${ticket.email}>\nShipment: ${ticket.shipmentReference || "Not linked"}\n\n${ticket.description}\n\n${detailText}`,
+      reference: ticket.ticketNumber,
+      actionUrl: `${process.env.CLIENT_URL}/operations`,
+    }),
   ]);
   ticket.emailDeliveryStatus = messages[0].status === "fulfilled" ? "sent" : "failed";
   ticket.teamNotificationStatus = messages[1].status === "fulfilled" ? "sent" : "failed";
@@ -449,7 +451,8 @@ export const updateSupportTicketStatus = async (req, res, next) => {
         await sendEmail(
           ticket.email,
           `RIHLA support request update — ${ticket.ticketNumber}`,
-          `Hello ${ticket.contactName},\n\nThe status of support request ${ticket.ticketNumber} is now ${status.replaceAll("_", " ")}.\n\nIf you need to reply, contact RIHLA Global Support and include your reference.`
+          `Hello ${ticket.contactName},\n\nThe status of support request ${ticket.ticketNumber} is now ${status.replaceAll("_", " ")}.\n\nIf you need to reply, contact RIHLA Global Support and include your reference.`,
+          { sender: "support", category: "support", reference: ticket.ticketNumber }
         );
         emailSent = true;
       } catch {
@@ -583,22 +586,28 @@ export const sendSupportMessage = async (req, res, next) => {
         && replyRecipient.notificationPreferences?.supportMessages !== false);
     if (admin && emailReady() && supportEmailEnabled) {
       try {
-        await sendEmail(
-          ticket.email,
-          `RIHLA Support replied — ${ticket.ticketNumber}`,
-          `Hello ${ticket.contactName},\n\nRIHLA Support has responded to request ${ticket.ticketNumber}. Open your RIHLA account or secure conversation link to continue.`
-        );
+        await sendTemplateNotification({
+          eventKey: "support_reply",
+          eventId: `support-reply:${message._id || ticket.messages.length}:${ticket._id}`,
+          recipient: ticket.email,
+          recipientUser: ticket.customer || null,
+          reference: ticket.ticketNumber,
+          category: "support",
+          variables: { customerName: ticket.contactName, supportReference: ticket.ticketNumber, actionUrl: `${process.env.CLIENT_URL}/account/support?ticket=${encodeURIComponent(ticket.ticketNumber)}` },
+        });
       } catch {
         // The persisted reply remains available if notification delivery fails.
       }
     }
     if (!admin && emailReady()) {
       try {
-        await sendEmail(
-          teamEmail(),
-          `RIHLA customer replied — ${ticket.ticketNumber}`,
-          `The customer replied to support request ${ticket.ticketNumber}.\nShipment: ${ticket.shipmentReference || "Not linked"}\nCustomer: ${ticket.contactName}\n\nMessage:\n${body.trim()}`
-        );
+        await sendOperationsAlert({
+          eventId: `support-customer-reply:${message._id || ticket.messages.length}:${ticket._id}`,
+          reference: ticket.ticketNumber,
+          subject: `Customer reply — ${ticket.ticketNumber}`,
+          message: `${ticket.contactName} replied to support request ${ticket.ticketNumber}.\n\n${body.trim()}`,
+          actionUrl: `${process.env.CLIENT_URL}/operations`,
+        });
       } catch {
         // The customer message remains persisted when notification delivery fails.
       }
@@ -836,7 +845,8 @@ export const updateBulkQuoteRequest = async (req, res, next) => {
           await sendEmail(
             request.email,
             `RIHLA Bulk Goods request update — ${request.requestNumber}`,
-            `Your Bulk Goods request ${request.requestNumber} status is now ${status.replaceAll("_", " ")}. Support reference: ${ticket.ticketNumber}.${quoteText}\n\nA booking or collection is not confirmed unless RIHLA confirms it separately.`
+            `Your Bulk Goods request ${request.requestNumber} status is now ${status.replaceAll("_", " ")}. Support reference: ${ticket.ticketNumber}.${quoteText}\n\nA booking or collection is not confirmed unless RIHLA confirms it separately.`,
+            { sender: "support", category: "support", reference: request.requestNumber }
           );
           emailSent = true;
         }

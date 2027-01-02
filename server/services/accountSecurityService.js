@@ -3,7 +3,6 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import UserSession from "../models/UserSession.js";
 import User from "../models/User.js";
-import { sendNotification } from "./notificationService.js";
 
 const base32Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const hash = (value) => crypto.createHash("sha256").update(String(value)).digest("hex");
@@ -154,39 +153,6 @@ export async function validateSession(token, decoded) {
     { $set: { lastSeenAt: new Date() } },
     { new: true }
   );
-}
-
-export async function sendPhoneOtp(user, purpose) {
-  const code = generateOtp();
-  const field = purpose === "verification" ? "phoneVerification" : "twoFactorSms";
-  user[`${field}Hash`] = hash(code);
-  user[`${field}Expires`] = new Date(Date.now() + 10 * 60 * 1000);
-  user[`${field}Attempts`] = 0;
-  await user.save();
-  await sendNotification(
-    user,
-    "sms",
-    "RIHLA verification",
-    `Your RIHLA ${purpose === "verification" ? "phone verification" : "sign-in"} code is ${code}. It expires in 10 minutes.`
-  );
-}
-
-export async function verifyPhoneOtp(user, code, purpose) {
-  const field = purpose === "verification" ? "phoneVerification" : "twoFactorSms";
-  if (!user[`${field}Hash`] || !user[`${field}Expires`] || user[`${field}Expires`] <= new Date()) return false;
-  if (user[`${field}Attempts`] >= 5) return false;
-  user[`${field}Attempts`] += 1;
-  const valid = crypto.timingSafeEqual(
-    Buffer.from(user[`${field}Hash`]),
-    Buffer.from(hash(code))
-  );
-  if (valid) {
-    user[`${field}Hash`] = null;
-    user[`${field}Expires`] = null;
-    user[`${field}Attempts`] = 0;
-  }
-  await user.save();
-  return valid;
 }
 
 export async function createRecoveryCodes(user) {

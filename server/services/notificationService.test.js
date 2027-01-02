@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getAutomaticNotificationTypes, sendAutomaticNotification } from "./notificationService.js";
+import { getAutomaticNotificationTypes, renderTemplate, sendAutomaticNotification } from "./notificationService.js";
 
 test("automatic notifications always include in-app history", () => {
   assert.deepEqual(
@@ -14,11 +14,9 @@ test("automatic notifications include only enabled external channels", () => {
     getAutomaticNotificationTypes({
       notificationPreferences: {
         email: true,
-        sms: false,
-        whatsapp: true,
       },
     }),
-    ["in_app", "email", "whatsapp"]
+    ["in_app", "email"]
   );
 });
 
@@ -28,4 +26,16 @@ test("automatic notifications respect disabled event categories", async () => {
     notificationPreferences: { customsAction: false },
   }, "Customs action", "Documents are required.", "customsAction");
   assert.deepEqual(result, []);
+});
+
+test("templates replace recognised variables without interpreting markup", () => {
+  assert.equal(
+    renderTemplate("Hello {{customerName}} — {{actionUrl}}", {
+      customerName: "Amina",
+      actionUrl: "https://www.rihlaworldwide.com/account",
+      arbitrary: "<script>",
+    }),
+    "Hello Amina — https://www.rihlaworldwide.com/account"
+  );
+  assert.equal(renderTemplate("{{unknown}}", { unknown: "unsafe" }), "");
 });

@@ -169,7 +169,19 @@ export const approveBooking = async (req, res, next) => {
         updatedBooking.customer,
         `RIHLA booking approved — ${updatedBooking.trackingNumber}`,
         `Hello ${updatedBooking.customer.fullName},\n\nYour booking ${updatedBooking.trackingNumber} has been approved by RIHLA operations.\n\nService: ${updatedBooking.service}\nStatus: Confirmed\n\nTrack your shipment: ${process.env.CLIENT_URL}/track/${encodeURIComponent(updatedBooking.trackingNumber)}\n\nRIHLA Global Operations`,
-        "shipmentConfirmed"
+        "shipmentConfirmed",
+        {
+          templateKey: "booking_confirmed",
+          eventId: `booking-confirmed:${updatedBooking._id}`,
+          shipment: updatedBooking._id,
+          reference: updatedBooking.trackingNumber,
+          actionUrl: `${process.env.CLIENT_URL}/track/${encodeURIComponent(updatedBooking.trackingNumber)}`,
+          variables: {
+            customerName: updatedBooking.customer.fullName,
+            trackingNumber: updatedBooking.trackingNumber,
+            service: updatedBooking.service,
+          },
+        }
       );
     }
 
@@ -271,15 +283,6 @@ export const rejectBooking = async (req, res, next) => {
     }
 
     const bookingData = updatedBooking.toObject();
-
-    if (updatedBooking.customer) {
-      await sendAutomaticNotification(
-        updatedBooking.customer,
-        `RIHLA booking decision — ${updatedBooking.trackingNumber}`,
-        `Hello ${updatedBooking.customer.fullName},\n\nYour booking ${updatedBooking.trackingNumber} has been reviewed by RIHLA operations.\n\nStatus: Rejected\nReason: ${reason}\n\nPlease contact RIHLA support for more details or to submit a new booking.\n\nRIHLA Global Operations`,
-        "accountChanges"
-      );
-    }
 
     return res.status(200).json({
       success: true,

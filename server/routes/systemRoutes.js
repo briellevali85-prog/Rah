@@ -13,6 +13,29 @@ import {
 
 const router = express.Router();
 
+router.get("/whatsapp-contact", async (req, res, next) => {
+  try {
+    const config = await SystemConfig.findOne({ key: "whatsapp-contact" }).lean();
+    const configuredNumber = String(config?.value?.number || process.env.WHATSAPP_CONTACT_NUMBER || "").replace(/[^\d]/g, "");
+    return res.json({ success: true, number: configuredNumber });
+  } catch (error) { next(error); }
+});
+
+router.put("/whatsapp-contact", authenticate, authorize("admin"), async (req, res, next) => {
+  try {
+    const number = String(req.body.number || "").replace(/[^\d]/g, "");
+    if (number && (number.length < 8 || number.length > 15)) {
+      return res.status(400).json({ success: false, message: "Enter the WhatsApp number in international format with 8-15 digits and no + sign." });
+    }
+    await SystemConfig.findOneAndUpdate(
+      { key: "whatsapp-contact" },
+      { key: "whatsapp-contact", value: { number, updatedBy: req.user.id, updatedAt: new Date() }, updatedAt: new Date() },
+      { upsert: true }
+    );
+    return res.json({ success: true, number });
+  } catch (error) { next(error); }
+});
+
 router.post("/bootstrap-admin", async (req, res, next) => {
   try {
     const bootstrapKey = process.env.ADMIN_BOOTSTRAP_KEY;

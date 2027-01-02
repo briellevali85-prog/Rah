@@ -6,8 +6,6 @@ import {
   clearRefreshCookie,
   generateTotpSecret,
   publicSession,
-  sendPhoneOtp,
-  verifyPhoneOtp,
   verifyTotp,
 } from "../services/accountSecurityService.js";
 
@@ -28,39 +26,6 @@ const verifyPassword = async (req, res) => {
     return null;
   }
   return user;
-};
-
-export const requestPhoneVerification = async (req, res, next) => {
-  try {
-    const user = await User.findById(req.user.id)
-      .select("+phoneVerificationHash +phoneVerificationExpires +phoneVerificationAttempts");
-    if (!user?.phone) return res.status(400).json({ success: false, message: "Add a phone number before requesting verification." });
-    if (user.phoneVerified) return res.json({ success: true, message: "Your phone is already verified." });
-    if (!process.env.BIRD_API_TOKEN || !process.env.BIRD_SMS_FROM) {
-      return res.status(503).json({ success: false, message: "Bird SMS delivery is not configured." });
-    }
-    await sendPhoneOtp(user, "verification");
-    return res.json({ success: true, message: "Verification code sent by SMS." });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const confirmPhoneVerification = async (req, res, next) => {
-  try {
-    const user = await User.findById(req.user.id)
-      .select("+phoneVerificationHash +phoneVerificationExpires +phoneVerificationAttempts");
-    if (!user) return res.status(404).json({ success: false, message: "Account not found." });
-    if (!await verifyPhoneOtp(user, String(req.body.code || ""), "verification")) {
-      return res.status(401).json({ success: false, message: "Verification code is invalid or expired." });
-    }
-    user.phoneVerified = true;
-    accountAudit(user, "phone_verified");
-    await user.save();
-    return res.json({ success: true, message: "Phone number verified." });
-  } catch (error) {
-    next(error);
-  }
 };
 
 export const beginTotpSetup = async (req, res, next) => {
@@ -102,25 +67,6 @@ export const completeTotpSetup = async (req, res, next) => {
   }
 };
 
-export const enableSmsTwoFactor = async (req, res, next) => {
-  try {
-    const user = await verifyPassword(req, res);
-    if (!user) return;
-    if (!user.phoneVerified) return res.status(409).json({ success: false, message: "Verify your phone number before enabling SMS two-factor authentication." });
-    if (!process.env.BIRD_API_TOKEN || !process.env.BIRD_SMS_FROM) {
-      return res.status(503).json({ success: false, message: "Bird SMS delivery is not configured." });
-    }
-    user.twoFactorEnabled = true;
-    user.twoFactorMethod = "sms";
-    accountAudit(user, "two_factor_enabled", "SMS two-factor enabled.");
-    const recoveryCodes = await createRecoveryCodes(user);
-    await user.save();
-    return res.json({ success: true, message: "SMS two-factor authentication enabled.", recoveryCodes });
-  } catch (error) {
-    next(error);
-  }
-};
-
 export const disableTwoFactor = async (req, res, next) => {
   try {
     const user = await verifyPassword(req, res);
@@ -129,8 +75,7 @@ export const disableTwoFactor = async (req, res, next) => {
     user.totpSecret = "";
     user.twoFactorPendingSecret = "";
     user.recoveryCodeHashes = [];
-    user.twoFactorSmsHash = null;
-    user.twoFactorSmsExpires = null;
+    user.twoFactorMethod = "authenticator";
     accountAudit(user, "two_factor_disabled");
     await user.save();
     return res.json({ success: true, message: "Two-factor authentication disabled." });

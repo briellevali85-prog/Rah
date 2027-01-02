@@ -2,7 +2,7 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
-import { sendEmail } from "../services/notificationService.js";
+import { sendOperationsAlert, sendTemplateNotification } from "../services/notificationService.js";
 import User from "../models/User.js";
 import UserSession from "../models/UserSession.js";
 import { isValidE164Phone, isValidEmail } from "../utils/contactValidation.js";
@@ -12,10 +12,8 @@ import {
   createSession,
   createTwoFactorChallenge,
   hashSecurityValue,
-  sendPhoneOtp,
   verifyTwoFactorChallenge,
   verifyTotp,
-  verifyPhoneOtp,
   readCookie,
   refreshCookieName,
   rotateSession,
@@ -41,9 +39,7 @@ export const publicUser = (user) => ({
   twoFactorMethod: user.twoFactorMethod,
   notificationPreferences: user.notificationPreferences,
   notificationCapabilities: {
-    email: Boolean(process.env.RESEND_API_KEY && process.env.NOTIFICATION_FROM_EMAIL),
-    sms: Boolean(process.env.BIRD_API_TOKEN && process.env.BIRD_SMS_FROM),
-    whatsapp: Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_TEMPLATE_NAME),
+    email: Boolean(process.env.RESEND_API_KEY && (process.env.EMAIL_FROM || process.env.NOTIFICATION_FROM_EMAIL)) && process.env.EMAIL_ENABLED !== "false",
   },
   deliveryPreferences: user.deliveryPreferences,
   regionalPreferences: user.regionalPreferences,
@@ -160,6 +156,24 @@ export const registerCustomer = async (req, res, next) => {
     });
     user.accountAudit = user.accountAudit.slice(-100);
     await user.save();
+    const resetDelivery = await sendTemplateNotification({
+      eventKey: "welcome",
+      eventId: `welcome:${user._id}`,
+      recipient: user.email,
+      recipientUser: user._id,
+      reference: user.email,
+      category: "security",
+      variables: {
+        customerName: user.fullName,
+        actionUrl: `${process.env.CLIENT_URL}/account`,
+      },
+    });
+    await sendOperationsAlert({
+      eventId: `customer-registered:${user._id}`,
+      subject: "New RIHLA customer registration",
+      message: `${user.fullName} created a customer account using ${user.email}.`,
+      reference: user.email,
+    });
 
     return res.status(201).json({
       success: true,
@@ -234,7 +248,11 @@ export const loginCustomer = async (req, res, next) => {
 
     if (user.twoFactorEnabled) {
       if (user.twoFactorMethod === "sms") {
-        await sendPhoneOtp(user, "login");
+        return res.status(409).json({
+          success: false,
+          code: "SMS_TWO_FACTOR_RETIRED",
+          message: "SMS two-factor authentication has been retired. Reset your password, then enable an authenticator app.",
+        });
       }
       const challengeToken = createTwoFactorChallenge(user);
       user.twoFactorChallengeHash = hashSecurityValue(challengeToken);
@@ -245,9 +263,7 @@ export const loginCustomer = async (req, res, next) => {
         requiresTwoFactor: true,
         method: user.twoFactorMethod,
         challengeToken,
-        message: user.twoFactorMethod === "sms"
-          ? "A verification code was sent by SMS."
-          : "Enter the code from your authenticator app or a recovery code.",
+        message: "Enter the code from your authenticator app or a recovery code.",
       });
     }
     const token = await establishSession(res, user, req);
@@ -423,7 +439,7 @@ export const completeTwoFactorLogin = async (req, res, next) => {
       return res.status(400).json({ success: false, message: "Invalid two-factor challenge." });
     }
     const user = await User.findById(decoded.userId)
-      .select("+password +totpSecret +recoveryCodeHashes +twoFactorSmsHash +twoFactorSmsExpires +twoFactorSmsAttempts +twoFactorChallengeHash +twoFactorChallengeExpires");
+      .select("+password +totpSecret +recoveryCodeHashes +twoFactorChallengeHash +twoFactorChallengeExpires");
     if (!user || !user.twoFactorEnabled || user.accountStatus !== "active") {
       return res.status(401).json({ success: false, message: "Unable to complete sign-in." });
     }
@@ -433,13 +449,8 @@ export const completeTwoFactorLogin = async (req, res, next) => {
       return res.status(401).json({ success: false, message: "Two-factor challenge has already been used or expired." });
     }
     let valid = false;
-    if (user.twoFactorMethod === "sms") {
-      valid = await verifyPhoneOtp(user, code, "login");
-      if (!valid && code.includes("-")) valid = await consumeRecoveryCode(user, code);
-    } else {
-      valid = verifyTotp(user.totpSecret, code);
-      if (!valid && code.includes("-")) valid = await consumeRecoveryCode(user, code);
-    }
+    valid = verifyTotp(user.totpSecret, code);
+    if (!valid && code.includes("-")) valid = await consumeRecoveryCode(user, code);
     if (!valid) return res.status(401).json({ success: false, message: "Verification code is invalid or expired." });
     const token = await establishSession(res, user, req);
     user.twoFactorChallengeHash = null;
@@ -487,7 +498,8 @@ export const requestPasswordReset = async (req, res, next) => {
     const email = rawEmail.trim().toLowerCase();
     if (
       process.env.NODE_ENV === "production" &&
-      (!process.env.RESEND_API_KEY || !process.env.NOTIFICATION_FROM_EMAIL)
+      (!process.env.RESEND_API_KEY || !(process.env.EMAIL_SECURITY_FROM || process.env.EMAIL_FROM || process.env.NOTIFICATION_FROM_EMAIL)
+        || process.env.EMAIL_ENABLED === "false")
     ) {
       return res.status(503).json({
         success: false,
@@ -512,11 +524,19 @@ export const requestPasswordReset = async (req, res, next) => {
       if (process.env.NODE_ENV === "production") {
         try {
           const resetUrl = `${process.env.CLIENT_URL || "http://localhost:5173"}/account/reset-password?token=${encodeURIComponent(rawToken)}`;
-          await sendEmail(
-            user.email,
-            "Reset your RIHLA Global password",
-            `Use this one-time link within 60 minutes to reset your password:\n\n${resetUrl}`
-          );
+          await sendTemplateNotification({
+            eventKey: "password_reset",
+            eventId: `password-reset:${user._id}:${user.passwordResetExpires.toISOString()}`,
+            recipient: user.email,
+            recipientUser: user._id,
+            reference: user.email,
+            category: "security",
+            variables: { actionUrl: resetUrl },
+            essential: true,
+          });
+          if (resetDelivery?.status === "failed") {
+            throw Object.assign(new Error("Password reset email could not be queued."), { status: 502 });
+          }
         } catch (error) {
           user.passwordResetTokenHash = null;
           user.passwordResetExpires = null;
@@ -553,11 +573,26 @@ export const resetPassword = async (req, res, next) => {
     user.password = await bcrypt.hash(password, 12);
     user.passwordResetTokenHash = null;
     user.passwordResetExpires = null;
+    user.twoFactorEnabled = false;
+    user.twoFactorMethod = "authenticator";
+    user.totpSecret = "";
+    user.twoFactorPendingSecret = "";
+    user.recoveryCodeHashes = [];
     await user.save();
     await UserSession.updateMany(
       { user: user._id, revokedAt: null },
       { $set: { revokedAt: new Date() } }
     );
+    await sendTemplateNotification({
+      eventKey: "password_changed",
+      eventId: `password-reset:${user._id}:${Date.now()}`,
+      recipient: user.email,
+      recipientUser: user._id,
+      reference: user.email,
+      category: "security",
+      variables: { customerName: user.fullName, eventDate: new Date().toLocaleString() },
+      essential: true,
+    });
 
     return res.json({ success: true, message: "Password reset successfully." });
   } catch (error) { next(error); }

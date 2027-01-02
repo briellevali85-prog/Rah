@@ -5,6 +5,7 @@ import ExchangeRateSettings from "../components/ExchangeRateSettings.jsx";
 import SupportInbox from "../components/SupportInbox.jsx";
 import PaymentConfigPanel from "../components/PaymentConfigPanel.jsx";
 import PaymentVerificationPanel from "../components/PaymentVerificationPanel.jsx";
+import CommunicationsCentre from "../components/CommunicationsCentre.jsx";
 import { authFetch, clearAuthToken, getAuthToken, logoutAuth, refreshAuth } from "../utils/authClient.js";
 import "../operations.css";
 
@@ -845,6 +846,14 @@ function OperationsDashboard() {
           >
             <span aria-hidden="true">✉</span><b className="ops-nav-text">Support</b>
           </button>
+          <button
+            type="button"
+            aria-label="Communications Centre"
+            className={activeSection === "communications" ? "active" : ""}
+            onClick={() => selectSection("communications")}
+          >
+            <span aria-hidden="true">✦</span><b className="ops-nav-text">Communications</b>
+          </button>
 
           <button type="button" aria-label="Riders, coming soon" disabled>
             <span aria-hidden="true">♧</span><b className="ops-nav-text">Riders</b><small className="ops-nav-text">SOON</small>
@@ -909,6 +918,8 @@ function OperationsDashboard() {
         <div className="ops-content" onClick={() => sidebarOpen && setSidebarOpen(false)}>
           {activeSection === "support" ? (
             <SupportInbox authHeaders={authHeaders} />
+          ) : activeSection === "communications" ? (
+            <CommunicationsCentre authHeaders={authHeaders} />
           ) : activeSection === "exchange-rates" ? (
             <ExchangeRateSettings authHeaders={authHeaders} isAdmin={user?.role === "admin"} />
           ) : activeSection === "locations" ? (
@@ -930,8 +941,10 @@ function OperationsDashboard() {
                       ? "Tracking"
                       : activeSection === "payments"
                       ? "Payments"
-                                          : activeSection === "payment-config"
-                                          ? "Payment Config"
+                      : activeSection === "communications"
+                      ? "Communications"
+                      : activeSection === "payment-config"
+                      ? "Payment Config"
                       : "Shipments"}
                   </h1>
 
@@ -940,6 +953,8 @@ function OperationsDashboard() {
                       ? "Monitor shipment activity and manage your logistics network."
                       : activeSection === "payments"
                       ? "Review and confirm shipment payments."
+                      : activeSection === "communications"
+                      ? "Manage email templates, delivery logs, Resend configuration and operational recipients."
                                         : activeSection === "payment-config"
                                         ? "Manage bank accounts, crypto configs, quick banking methods, and ATM deposit settings."
                       : activeSection === "tracking"

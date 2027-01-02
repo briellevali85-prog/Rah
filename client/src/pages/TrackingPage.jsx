@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import TrackingMap from "../components/TrackingMap.jsx";
 import HoldSupportAction from "../components/HoldSupportAction.jsx";
+import WhatsAppContact from "../components/WhatsAppContact.jsx";
 import "../customer-portal.css";
 
 const EVENT_LABELS = {
@@ -269,6 +270,12 @@ export default function TrackingPage() {
 
               <h2>{shipment.trackingNumber}</h2>
             </div>
+
+            <WhatsAppContact
+              className="customer-secondary-button tracking-whatsapp-link"
+              label="Ask about this shipment on WhatsApp"
+              message={`Hello RIHLA Global, I need assistance with shipment ${shipment.trackingNumber}.`}
+            />
 
             <span className={`tracking-status ${isOnHold ? "is-on-hold" : ""}`}>
               {formatStatus(shipment.status)}

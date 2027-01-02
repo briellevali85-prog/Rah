@@ -13,8 +13,11 @@ import CryptoPaymentConfig from "./models/CryptoPaymentConfig.js";
 import QuickBankingMethod from "./models/QuickBankingMethod.js";
 import AtmDepositConfig from "./models/AtmDepositConfig.js";
 import PaymentAuditLog from "./models/PaymentAuditLog.js";
+import NotificationTemplate from "./models/NotificationTemplate.js";
+import NotificationDelivery from "./models/NotificationDelivery.js";
 import { startFrankfurterRefreshSchedule } from "./services/frankfurterService.js";
 import { startSupportReminderSchedule } from "./services/supportReminderService.js";
+import { ensureNotificationTemplates, startNotificationOutbox } from "./services/notificationService.js";
 
 const PORT = process.env.PORT || 5000;
 
@@ -25,8 +28,10 @@ const startServer = async () => {
     }
 
     await connectDB();
+    await ensureNotificationTemplates();
     startFrankfurterRefreshSchedule();
     startSupportReminderSchedule();
+    startNotificationOutbox();
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log("--------------------------------");
@@ -48,6 +53,8 @@ const startServer = async () => {
       QuickBankingMethod.syncIndexes(),
       AtmDepositConfig.syncIndexes(),
       PaymentAuditLog.syncIndexes(),
+      NotificationTemplate.syncIndexes(),
+      NotificationDelivery.syncIndexes(),
     ]).catch((error) => {
       console.error("Background index synchronization failed:", error.message);
     });

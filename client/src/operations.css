@@ -2682,6 +2682,124 @@
   color: #fff;
 }
 
+.communications-centre__templates {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  min-height: 560px;
+}
+
+.communications-centre__list {
+  border-right: 1px solid #e4e8ef;
+  overflow-y: auto;
+}
+
+.communications-centre__list button {
+  display: grid;
+  width: 100%;
+  gap: 5px;
+  padding: 15px;
+  border: 0;
+  border-bottom: 1px solid #edf0f3;
+  background: #fff;
+  color: #667085;
+  cursor: pointer;
+  text-align: left;
+}
+
+.communications-centre__list button:hover,
+.communications-centre__list button.is-active {
+  background: #f8f5ed;
+}
+
+.communications-centre__list span {
+  color: #8a6d36;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.communications-centre__list strong {
+  color: #10223b;
+  font-size: 12px;
+}
+
+.communications-centre__list small {
+  font-size: 10px;
+}
+
+.communications-centre__editor {
+  min-width: 0;
+  padding: 22px;
+}
+
+.communications-centre__editor h3 {
+  color: #10223b;
+}
+
+.communications-centre__test {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid #e4e8ef;
+}
+
+.communications-centre__preview {
+  white-space: pre-wrap;
+  padding: 18px;
+  border: 1px solid #e4e8ef;
+  background: #f8fafc;
+}
+
+.communications-centre__preview strong {
+  display: block;
+  margin-bottom: 14px;
+  color: #10223b;
+}
+
+.communications-centre__configuration {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding: 22px;
+}
+
+.tracking-whatsapp-link,
+.support-conversation__whatsapp {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+@media (max-width: 760px) {
+  .communications-centre__templates,
+  .communications-centre__configuration {
+    grid-template-columns: 1fr;
+  }
+
+  .communications-centre__list {
+    display: flex;
+    max-height: 180px;
+    overflow: auto;
+    border-right: 0;
+    border-bottom: 1px solid #e4e8ef;
+  }
+
+  .communications-centre__list button {
+    min-width: 210px;
+  }
+
+  .communications-centre__editor {
+    padding: 16px;
+  }
+
+  .communications-centre__test {
+    grid-template-columns: 1fr;
+  }
+}
+
 .ops-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

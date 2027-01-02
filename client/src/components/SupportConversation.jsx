@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authFetch, getAuthToken } from "../utils/authClient.js";
+import WhatsAppContact from "./WhatsAppContact.jsx";
 import "../company-pages.css";
 
 const formatDate = (value) => value
@@ -247,6 +248,11 @@ export default function SupportConversation({
           <button className="button dark-button" type="submit" disabled={sending || (!body.trim() && !file)}>
             {sending ? "Sending..." : !activeTicketNumber && draftEndpoint ? "Open support conversation" : "Send message"}
           </button>
+          <WhatsAppContact
+            className="support-conversation__whatsapp"
+            label="Continue on WhatsApp"
+            message={`Hello RIHLA Global, I need help with support reference ${activeTicketNumber || "a new enquiry"}.`}
+          />
         </div>
         {(statusMessage || error) && <p className={error ? "support-conversation__error" : "support-conversation__status"} role="status">{error || statusMessage}</p>}
       </form>

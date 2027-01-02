@@ -86,6 +86,7 @@ const userSchema = new mongoose.Schema(
     phoneVerificationExpires: { type: Date, select: false, default: null },
     phoneVerificationAttempts: { type: Number, select: false, default: 0 },
     twoFactorEnabled: { type: Boolean, default: false },
+    // Keep "sms" only for backward-compatible reads of existing records.
     twoFactorMethod: { type: String, enum: ["authenticator", "sms"], default: "authenticator" },
     totpSecret: { type: String, select: false, default: "" },
     twoFactorPendingSecret: { type: String, select: false, default: "" },
@@ -107,6 +108,7 @@ const userSchema = new mongoose.Schema(
     },
     notificationPreferences: {
       email: { type: Boolean, default: true },
+      // Legacy field retained so existing user documents remain readable.
       sms: { type: Boolean, default: false },
       whatsapp: { type: Boolean, default: false },
       bookingReceived: { type: Boolean, default: true },
@@ -172,6 +174,7 @@ const userSchema = new mongoose.Schema(
     },
     notificationHistory: {
       type: [{
+        // Legacy values retained for historical delivery records; new deliveries are email/in_app.
         type: { type: String, enum: ["email", "sms", "whatsapp", "in_app"], required: true },
         subject: { type: String, trim: true, maxlength: 200, default: "" },
         message: { type: String, trim: true, maxlength: 4000, required: true },

@@ -4,13 +4,10 @@ import { authenticate, authorize } from "../middleware/authMiddleware.js";
 import {
   beginTotpSetup,
   completeTotpSetup,
-  confirmPhoneVerification,
   disableTwoFactor,
-  enableSmsTwoFactor,
   listLoginActivity,
   listSessions,
   logoutCurrentSession,
-  requestPhoneVerification,
   revokeOtherSessions,
   revokeSession,
 } from "../controllers/securityController.js";
@@ -25,11 +22,8 @@ const securityLimit = rateLimit({
 });
 
 router.use(authenticate, authorize("customer"));
-router.post("/phone/request", securityLimit, requestPhoneVerification);
-router.post("/phone/confirm", securityLimit, confirmPhoneVerification);
 router.post("/two-factor/authenticator/begin", securityLimit, beginTotpSetup);
 router.post("/two-factor/authenticator/confirm", securityLimit, completeTotpSetup);
-router.post("/two-factor/sms", securityLimit, enableSmsTwoFactor);
 router.post("/two-factor/disable", securityLimit, disableTwoFactor);
 router.get("/sessions", listSessions);
 router.post("/logout", logoutCurrentSession);

@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Shipment from "../models/Shipment.js";
+import { sendOperationsAlert } from "../services/notificationService.js";
 import generateTrackingNumber from "../utils/generateTrackingNumber.js";
 import { calculateQuote, verifyQuoteConfirmation } from "../services/pricingService.js";
 import { verifyGeocodeConfirmation } from "../services/geocodingService.js";
@@ -243,6 +244,14 @@ export const createCustomerShipment = async (req, res, next) => {
           timestamp: new Date(),
         },
       ],
+    });
+    await sendOperationsAlert({
+      eventId: `booking-review:${shipment._id}`,
+      subject: "New shipment booking requires review",
+      message: `${shipment.trackingNumber} is awaiting operations review for ${shipment.service} service.`,
+      reference: shipment.trackingNumber,
+      shipment: shipment._id,
+      actionUrl: `${process.env.CLIENT_URL}/operations?shipment=${encodeURIComponent(shipment.trackingNumber)}`,
     });
 
     return res.status(201).json({

@@ -3,7 +3,7 @@ import generateTrackingNumber from "../utils/generateTrackingNumber.js";
 import { geocodeSafeDistrict } from "../services/geocodingService.js";
 import { getShipmentGuidance } from "../services/shipmentWorkflow.js";
 import { getPlannedRoute, getPlannedStops } from "../services/plannedRoute.js";
-import { sendAutomaticNotification } from "../services/notificationService.js";
+import { sendAutomaticNotification, sendOperationsAlert, sendTemplateNotification } from "../services/notificationService.js";
 import { appendRouteTimelineEvent, setCurrentRouteHold } from "../services/routeTimelineService.js";
 import { getShipmentJourney } from "../services/shipmentJourneyService.js";
 
@@ -20,10 +20,6 @@ const STATUS_NOTIFICATIONS = {
     subject: "Shipment in transit",
     message: "Your shipment {trackingNumber} is in transit to its destination."
   },
-  customs_clearance: {
-    subject: "Customs processing",
-    message: "Your shipment {trackingNumber} is undergoing customs clearance."
-  },
   out_for_delivery: {
     subject: "Out for delivery",
     message: "Your shipment {trackingNumber} is out for delivery today."
@@ -36,10 +32,7 @@ const STATUS_NOTIFICATIONS = {
     subject: "Delivery attempt failed",
     message: "A delivery attempt for {trackingNumber} was unsuccessful. We will contact you to reschedule."
   },
-  cancelled: {
-    subject: "Shipment cancelled",
-    message: "Your shipment {trackingNumber} has been cancelled."
-  }
+  cancelled: null
 };
 const STATUS_NOTIFICATION_PREFERENCES = {
   confirmed: "shipmentConfirmed",
@@ -760,13 +753,37 @@ const updateShipmentStatus = async (req, res, next) => {
 
     await shipment.save();
 
-    const notification = STATUS_NOTIFICATIONS[shipment.status];
-    if (notification && !isSameOperationalPhase && shipment.customer) {
+    const dispatched = eventCode === "international_dispatch" ||
+      (eventCode === "facility_departure" && resolvedRouteStopSequence === 1);
+    const notification = dispatched
+      ? { templateKey: "shipment_dispatched", subject: "Shipment dispatched", message: "Your shipment {trackingNumber} has officially begun its journey." }
+      : STATUS_NOTIFICATIONS[shipment.status];
+    if (notification && !isSameOperationalPhase && shipment.customer &&
+      (!["in_transit", "customs_clearance", "cancelled"].includes(shipment.status) || dispatched)) {
       await sendAutomaticNotification(
         shipment.customer,
         `RIHLA: ${notification.subject} — ${shipment.trackingNumber}`,
         `Hello ${shipment.customer.fullName},\n\n${notification.message.replace("{trackingNumber}", shipment.trackingNumber)}\n\nTrack your shipment: ${process.env.CLIENT_URL}/track/${encodeURIComponent(shipment.trackingNumber)}\n\nRIHLA Global`,
-        STATUS_NOTIFICATION_PREFERENCES[shipment.status]
+        STATUS_NOTIFICATION_PREFERENCES[shipment.status],
+        {
+          templateKey: notification.templateKey || ({
+            confirmed: "booking_confirmed",
+            picked_up: "shipment_collected",
+            out_for_delivery: "out_for_delivery",
+            delivered: "shipment_delivered",
+            failed_delivery: "delivery_attempted",
+          })[shipment.status],
+          eventId: `${eventCode}:${shipment.trackingNumber}:${shipment.trackingHistory.length}`,
+          shipment: shipment._id,
+          reference: shipment.trackingNumber,
+          sender: "general",
+          actionUrl: `${process.env.CLIENT_URL}/track/${encodeURIComponent(shipment.trackingNumber)}`,
+          variables: {
+            customerName: shipment.customer.fullName,
+            trackingNumber: shipment.trackingNumber,
+            message: notification.message.replace("{trackingNumber}", shipment.trackingNumber),
+          },
+        }
       );
     }
 
@@ -898,12 +915,30 @@ const placeShipmentOnHold = async (req, res, next) => {
     await shipment.save();
 
     if (shipment.customer) {
-      await sendAutomaticNotification(
-        shipment.customer,
-        `RIHLA shipment on hold — ${shipment.trackingNumber}`,
-        `Hello ${shipment.customer.fullName},\n\nYour shipment ${shipment.trackingNumber} is currently on hold.\n\nReason: ${reason}\nRequired action: ${requiredAction}\nResponsible party: ${responsibleParty}\n\nWe will contact you with updates. Please reach out to RIHLA support if you have questions.\n\nRIHLA Global Operations`,
-        "customsAction"
-      );
+      await sendTemplateNotification({
+        eventKey: "shipment_hold",
+        eventId: `hold:${shipment._id}:${shipment.activeHold.placedAt.toISOString()}`,
+        recipient: shipment.customer.email,
+        recipientUser: shipment.customer._id,
+        shipment: shipment._id,
+        reference: shipment.trackingNumber,
+        category: "shipment",
+        variables: {
+          customerName: shipment.customer.fullName,
+          trackingNumber: shipment.trackingNumber,
+          holdReason: reason,
+          requiredAction,
+          actionUrl: `${process.env.CLIENT_URL}/track/${encodeURIComponent(shipment.trackingNumber)}`,
+        },
+      });
+      await sendOperationsAlert({
+        eventId: `hold-operations:${shipment._id}:${shipment.activeHold.placedAt.toISOString()}`,
+        subject: `Shipment hold requires operations review — ${shipment.trackingNumber}`,
+        message: `${shipment.trackingNumber} is on hold for ${category}. Required action: ${requiredAction}`,
+        reference: shipment.trackingNumber,
+        shipment: shipment._id,
+        actionUrl: `${process.env.CLIENT_URL}/operations?shipment=${encodeURIComponent(shipment.trackingNumber)}`,
+      });
     }
 
     return res.status(200).json({
@@ -1159,15 +1194,6 @@ const resolveShipmentHold = async (req, res, next) => {
     }
 
     await shipment.save();
-
-    if (shipment.customer) {
-      await sendAutomaticNotification(
-        shipment.customer,
-        `RIHLA hold resolved — ${shipment.trackingNumber}`,
-        `Hello ${shipment.customer.fullName},\n\nThe hold on your shipment ${shipment.trackingNumber} has been resolved. Your shipment is resuming normal processing.\n\nTrack your shipment: ${process.env.CLIENT_URL}/track/${encodeURIComponent(shipment.trackingNumber)}\n\nRIHLA Global Operations`,
-        hold.category === "customs" ? "customsRelease" : "shipmentMovement"
-      );
-    }
 
     const latestEvent =
       shipment.trackingHistory[

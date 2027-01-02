@@ -6,7 +6,7 @@ import Payment from "../models/Payment.js";
 import PaymentAuditLog from "../models/PaymentAuditLog.js";
 import Shipment from "../models/Shipment.js";
 import { storePaymentEvidence, findPaymentEvidence, openPaymentEvidence } from "../services/paymentEvidenceService.js";
-import { sendEmail } from "../services/notificationService.js";
+import { sendOperationsAlert, sendTemplateNotification } from "../services/notificationService.js";
 
 const generatePaymentReference = () => {
   const timestamp = Date.now().toString(36).toUpperCase();
@@ -552,6 +552,26 @@ export const createPayment = async (req, res, next) => {
     });
 
     await logAudit(payment._id, "created", req.user.id, "customer", "", "initiated", { method, amount, currency });
+    const customer = await payment.populate("customer", "fullName email");
+    if (customer.customer?.email) {
+      await sendTemplateNotification({
+        eventKey: "payment_instructions",
+        eventId: `payment-instructions:${payment._id}`,
+        recipient: customer.customer.email,
+        recipientUser: customer.customer._id,
+        shipment: payment.shipment,
+        payment: payment._id,
+        reference: payment.paymentReference,
+        category: "payment",
+        variables: {
+          customerName: customer.customer.fullName,
+          currency: payment.currency,
+          amount: payment.amount,
+          paymentReference: payment.paymentReference,
+          actionUrl: `${process.env.CLIENT_URL}/account/pay/${encodeURIComponent(linkedEntity.trackingNumber)}`,
+        },
+      });
+    }
 
     return res.status(201).json({ success: true, payment });
   } catch (error) {
@@ -641,8 +661,29 @@ export const submitPaymentEvidence = async (req, res, next) => {
     await logAudit(payment._id, "evidence_uploaded", req.user.id, "customer", previousStatus, "submitted", { transactionReference });
     try {
       await payment.populate("customer", "email fullName");
-      if (payment.customer?.email) await sendEmail(payment.customer.email, "RIHLA payment received for verification", `Your payment ${payment.paymentReference} has been submitted for verification. Submission does not confirm that funds have cleared. View /account/payments for status.`);
-      if (process.env.OPERATIONS_NOTIFICATION_EMAIL) await sendEmail(process.env.OPERATIONS_NOTIFICATION_EMAIL, "New RIHLA payment awaiting verification", `Payment ${payment.paymentReference} (${payment.currency} ${payment.amount}) was submitted by ${payment.customer?.fullName || "a customer"}. Review the Operations payment verification inbox.`);
+      if (payment.customer?.email) await sendTemplateNotification({
+        eventKey: "payment_evidence_received",
+        eventId: `payment-evidence:${payment._id}:${payment.submittedAt?.toISOString() || Date.now()}`,
+        recipient: payment.customer.email,
+        recipientUser: payment.customer._id,
+        shipment: payment.shipment,
+        payment: payment._id,
+        reference: payment.paymentReference,
+        category: "payment",
+        variables: {
+          customerName: payment.customer.fullName,
+          paymentReference: payment.paymentReference,
+          actionUrl: `${process.env.CLIENT_URL}/account/payments`,
+        },
+      });
+      await sendOperationsAlert({
+        eventId: `payment-review:${payment._id}`,
+        payment: payment._id,
+        reference: payment.paymentReference,
+        subject: "New RIHLA payment awaiting verification",
+        message: `Payment ${payment.paymentReference} for ${payment.currency} ${payment.amount} was submitted by ${payment.customer?.fullName || "a customer"}.`,
+        actionUrl: `${process.env.CLIENT_URL}/operations`,
+      });
     } catch (notificationError) {
       console.error("Payment submission email failed:", notificationError.message);
     }
@@ -771,7 +812,24 @@ export const verifyPayment = async (req, res, next) => {
     await logAudit(payment._id, "verified", req.user.id, "staff", previousStatus, verifiedStatus, { verificationNotes });
     try {
       await payment.populate("customer", "email");
-      if (payment.customer?.email) await sendEmail(payment.customer.email, fullyPaid ? "RIHLA payment confirmed" : "RIHLA partial payment verified", `Payment ${payment.paymentReference} has been ${fullyPaid ? "confirmed" : "recorded as partially paid"}. View /account/payments for the updated balance and status.`);
+      if (payment.customer?.email) await sendTemplateNotification({
+        eventKey: fullyPaid ? "payment_confirmed" : "payment_issue",
+        eventId: `${fullyPaid ? "payment-confirmed" : "payment-partial"}:${payment._id}`,
+        recipient: payment.customer.email,
+        recipientUser: payment.customer._id,
+        shipment: payment.shipment,
+        payment: payment._id,
+        reference: payment.paymentReference,
+        category: "payment",
+        variables: {
+          customerName: payment.customer.fullName,
+          paymentReference: payment.paymentReference,
+          currency: payment.currency,
+          amount: payment.submittedAmount || payment.amount,
+          message: "A partial payment was verified. The remaining balance is still due.",
+          actionUrl: `${process.env.CLIENT_URL}/account/payments`,
+        },
+      });
     } catch (notificationError) {
       console.error("Payment confirmation email failed:", notificationError.message);
     }
@@ -825,7 +883,22 @@ export const rejectPayment = async (req, res, next) => {
     await logAudit(payment._id, "rejected", req.user.id, "staff", previousStatus, "rejected", { rejectionReason });
     try {
       await payment.populate("customer", "email");
-      if (payment.customer?.email) await sendEmail(payment.customer.email, "RIHLA payment requires attention", `Payment ${payment.paymentReference} was rejected. Reason: ${rejectionReason}. You may submit a new eligible payment from /account/payments.`);
+      if (payment.customer?.email) await sendTemplateNotification({
+        eventKey: "payment_issue",
+        eventId: `payment-rejected:${payment._id}`,
+        recipient: payment.customer.email,
+        recipientUser: payment.customer._id,
+        shipment: payment.shipment,
+        payment: payment._id,
+        reference: payment.paymentReference,
+        category: "payment",
+        variables: {
+          customerName: payment.customer.fullName,
+          paymentReference: payment.paymentReference,
+          message: rejectionReason,
+          actionUrl: `${process.env.CLIENT_URL}/account/payments`,
+        },
+      });
     } catch (notificationError) {
       console.error("Payment rejection email failed:", notificationError.message);
     }
@@ -917,6 +990,26 @@ export const refundPayment = async (req, res, next) => {
     payment.statusHistory.push({ status: "refunded", changedBy: req.user.id, changedAt: new Date(), notes });
     await payment.save();
     await logAudit(payment._id, "refunded", req.user.id, "staff", previousStatus, "refunded", { amount, reference, notes });
+    await payment.populate("customer", "fullName email");
+    if (payment.customer?.email) {
+      await sendTemplateNotification({
+        eventKey: "refund_confirmed",
+        eventId: `refund:${payment._id}:${reference}`,
+        recipient: payment.customer.email,
+        recipientUser: payment.customer._id,
+        shipment: payment.shipment,
+        payment: payment._id,
+        reference: payment.paymentReference,
+        category: "payment",
+        variables: {
+          customerName: payment.customer.fullName,
+          currency: payment.currency,
+          amount,
+          paymentReference: payment.paymentReference,
+          refundReference: reference,
+        },
+      });
+    }
     return res.json({ success: true, payment });
   } catch (error) {
     return next(error);

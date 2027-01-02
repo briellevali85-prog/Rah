@@ -62,7 +62,7 @@ The Render environment must retain the existing secrets for:
 - `SUPPORT_NOTIFICATION_EMAIL`
 - `OPERATIONS_NOTIFICATION_EMAIL`
 
-Bird variables are present but remain optional until SMS sender approval is complete. Never commit secret values.
+The public WhatsApp contact number may be configured in Operations -> Communications or through `WHATSAPP_CONTACT_NUMBER`. It is not used for automated messaging and requires no Meta/Bird credentials.
 
 ## MongoDB Atlas
 
@@ -173,6 +173,28 @@ Required:
 
 Verify that the SPF, DKIM and return-path records for the sending domain remain valid in DNS.
 
+Additional notification configuration:
+
+```text
+EMAIL_ENABLED=true
+EMAIL_FROM_NAME=RIHLA Global
+EMAIL_FROM=RIHLA Global <notifications@rihlaworldwide.com>
+EMAIL_SECURITY_FROM=RIHLA Global <notifications@rihlaworldwide.com>
+EMAIL_BILLING_FROM=RIHLA Global Billing <billing@rihlaworldwide.com>
+EMAIL_SUPPORT_FROM=RIHLA Global Support <support@rihlaworldwide.com>
+EMAIL_OPERATIONS_FROM=RIHLA Global <notifications@rihlaworldwide.com>
+EMAIL_REPLY_TO=support@rihlaworldwide.com
+RESEND_WEBHOOK_SECRET=
+```
+
+Configure the Resend webhook URL as:
+
+```text
+https://rah-nsfs.onrender.com/api/notifications/webhook/resend
+```
+
+Subscribe to sent, delivered, bounced, complained and failed events. Keep the signing secret server-side in `RESEND_WEBHOOK_SECRET`.
+
 ### Geoapify
 
 - Server key: `GEOAPIFY_API_KEY`
@@ -188,9 +210,9 @@ Restrict the browser key to:
 
 The server manages the supported display currencies and AED exchange-rate handling. The AED/USD anchor is maintained in the Operations dashboard.
 
-### Bird and WhatsApp
+### WhatsApp contact
 
-Bird SMS and WhatsApp remain dormant until their provider credentials and sender approvals are entered. Missing credentials do not affect the core shipment workflow; unsupported channels are shown as unavailable.
+RIHLA uses ordinary `wa.me` links for direct customer contact. Configure the international-format number without `+` in Operations -> Communications. Messages are not sent automatically; the customer completes and sends them manually.
 
 ## Deployment verification
 

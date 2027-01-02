@@ -8,7 +8,7 @@ import SupportTicket from "../models/SupportTicket.js";
 import BulkQuoteRequest from "../models/BulkQuoteRequest.js";
 import { getPlannedRoute } from "../services/plannedRoute.js";
 import { getShipmentJourney } from "../services/shipmentJourneyService.js";
-import { sendEmail } from "../services/notificationService.js";
+import { sendTemplateNotification } from "../services/notificationService.js";
 import { isValidE164Phone, isValidEmail } from "../utils/contactValidation.js";
 import { publicUser } from "./authController.js";
 
@@ -16,9 +16,7 @@ const supportedCurrencies = new Set(["AED", "USD", "EUR", "GBP", "CAD", "AUD", "
 const contactMethods = new Set(["email", "phone", "whatsapp"]);
 const addressCategories = new Set(["home", "office", "business", "warehouse", "other"]);
 const notificationChannelConfigured = {
-  email: () => Boolean(process.env.RESEND_API_KEY && process.env.NOTIFICATION_FROM_EMAIL),
-  sms: () => Boolean(process.env.BIRD_API_TOKEN && process.env.BIRD_SMS_FROM),
-  whatsapp: () => Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_TEMPLATE_NAME),
+  email: () => Boolean(process.env.RESEND_API_KEY && (process.env.EMAIL_FROM || process.env.NOTIFICATION_FROM_EMAIL)) && process.env.EMAIL_ENABLED !== "false",
 };
 const clean = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const audit = (user, action, detail = "") => {
@@ -371,13 +369,12 @@ export const updateCustomerPreferences = async (req, res, next) => {
       user.regionalPreferences.timeZone = timeZone;
     }
     for (const [key, value] of Object.entries(notifications)) {
-      if (key in user.notificationPreferences && typeof value === "boolean") {
-        if (["sms", "whatsapp"].includes(key) && value && !user.phone) {
-          return res.status(400).json({ success: false, message: "Add a phone number before enabling this channel." });
-        }
+      if (key === "email" && key in user.notificationPreferences && typeof value === "boolean") {
         if (key in notificationChannelConfigured && value && !notificationChannelConfigured[key]()) {
           return res.status(409).json({ success: false, message: `${key.toUpperCase()} delivery is not currently configured. The preference was not enabled.` });
         }
+        user.notificationPreferences[key] = value;
+      } else if (key in user.notificationPreferences && typeof value === "boolean" && !["sms", "whatsapp"].includes(key)) {
         user.notificationPreferences[key] = value;
       }
     }
@@ -436,6 +433,19 @@ export const changeCustomerPassword = async (req, res, next) => {
       { user: req.user.id, sessionId: { $ne: req.user.sessionId }, revokedAt: null },
       { $set: { revokedAt: new Date() } }
     );
+    await sendTemplateNotification({
+      eventKey: "password_changed",
+      eventId: `password-changed:${user._id}:${user.updatedAt?.toISOString() || Date.now()}`,
+      recipient: user.email,
+      recipientUser: user._id,
+      reference: user.email,
+      category: "security",
+      variables: {
+        customerName: user.fullName,
+        eventDate: new Date().toLocaleString(),
+      },
+      essential: true,
+    });
     return res.json({ success: true, message: "Password changed successfully." });
   } catch (error) {
     next(error);
@@ -473,7 +483,10 @@ export const requestEmailVerification = async (req, res, next) => {
     user.emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await user.save();
     const verificationUrl = `${process.env.CLIENT_URL || "http://localhost:5173"}/account?verifyEmail=${encodeURIComponent(rawToken)}`;
-    const emailConfigured = Boolean(process.env.RESEND_API_KEY && process.env.NOTIFICATION_FROM_EMAIL);
+    const emailConfigured = Boolean(
+      process.env.RESEND_API_KEY
+      && (process.env.EMAIL_SECURITY_FROM || process.env.EMAIL_FROM || process.env.NOTIFICATION_FROM_EMAIL)
+    ) && process.env.EMAIL_ENABLED !== "false";
     if (process.env.NODE_ENV === "production" && !emailConfigured) {
       user.emailVerificationTokenHash = null;
       user.emailVerificationExpires = null;
@@ -481,7 +494,16 @@ export const requestEmailVerification = async (req, res, next) => {
       return res.status(503).json({ success: false, message: "Email verification delivery is not configured. Contact RIHLA support." });
     }
     if (emailConfigured) {
-      await sendEmail(user.email, "Verify your RIHLA Global email", `Verify your email address:\n\n${verificationUrl}`);
+      await sendTemplateNotification({
+        eventKey: "email_verification",
+        eventId: `email-verification:${user._id}:${user.emailVerificationExpires.toISOString()}`,
+        recipient: user.email,
+        recipientUser: user._id,
+        reference: user.email,
+        category: "security",
+        variables: { customerName: user.fullName, actionUrl: verificationUrl },
+        essential: true,
+      });
     }
     return res.json({
       success: true,
